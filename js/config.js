@@ -49,7 +49,7 @@ window.AVENT_CONFIG = {
      (réglé sur « Tout le monde peut déclencher »). Si cette adresse est renseignée,
      le bouton « Je tente ma chance » affiche un petit champ e-mail dans la case
      et envoie la participation sans quitter le calendrier. Sinon, c'est le Forms qui s'ouvre. */
-  envoiDirect: "https://script.google.com/macros/s/AKfycbzvyTqaWRrzqFYM-kBE_X8BsxLvxUu5Tvo21sBDwe0hXRvaznBQjfuqUPKWtHW5nSxF/exec",
+  envoiDirect: "https://script.google.com/macros/s/AKfycbyk5jcWd5ZgUUJNziYTM8swfjJNKVuz0pxldoKR1doRQdJt2A12W6KSdENUEzY5i5Tf/exec",
   // adresses acceptées pour participer (vide = toutes ; le tri se fait dans le tableau de bord)
   domainesAutorises: [],
   // Tirage au sort : toutes les cases donnent droit à une participation (1 par case et par personne)
