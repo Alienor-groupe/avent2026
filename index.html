@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendrier de l'Avent d'Aliénor – AGORA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/avent.css">
+</head>
+<body>
+
+<header class="entete">
+  <div class="bandeau-agora"><a href="https://alienoring.sharepoint.com/sites/Agora"><img src="assets/decor/logo-agora.png" alt="AGORA"></a></div>
+  <div class="barre">
+    <div class="titres"><h1 id="titre">Calendrier de l'Avent d'Aliénor</h1><span class="sous" id="sous-titre"></span></div>
+    <button class="etiquette-jeu" id="btn-jeu" type="button" aria-controls="accueil"><span aria-hidden="true">🎁</span> <span class="lib-long">Des cadeaux à gagner !</span><span class="lib-court">Cadeaux</span></button>
+    <div class="progression" id="progression" role="status">
+      <div class="jauge" aria-hidden="true"><span id="progression-barre"></span></div>
+      <span id="progression-texte">0 / 24</span>
+    </div>
+    <div class="outils">
+      <button class="outil" id="btn-liste" type="button" aria-expanded="false" aria-controls="panneau">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4v4H3zm6 1h12v2H9zM3 10h4v4H3zm6 1h12v2H9zm-6 4h4v4H3zm6 1h12v2H9z"/></svg><span class="lib">Mes cases</span>
+      </button>
+      <button class="outil" id="btn-son" type="button" aria-pressed="false" aria-label="Activer les grelots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+      </button>
+      <button class="outil" id="btn-pause" type="button" aria-pressed="false" aria-label="Suspendre les animations">
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+      </button>
+      <button class="outil" id="btn-demo" type="button" aria-pressed="false" aria-controls="demo"><span>Démo</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="vue" id="vue">
+    <div class="monde" id="monde">
+      <div class="scene" id="scene" aria-label="Village du Père Noël : 24 portes et fenêtres à ouvrir">
+        <!-- profondeur : plans superposés (ciel/montagnes, village, premier plan) -->
+        <div class="plan-zoom" id="z-ciel"><img class="plan" id="plan-ciel" alt="" draggable="false"></div>
+        <img id="fond" alt="" draggable="false">
+        <div class="couche couche-lumieres"></div>
+        <div class="couche couche-sprites" aria-hidden="true"></div>
+        <div class="couche couche-avant" aria-hidden="true"><div class="plan-zoom" id="z-avant"><img class="plan" id="plan-avant" alt="" draggable="false"></div></div>
+        <div class="couche couche-cases"></div>
+        <div class="couche couche-effets" aria-hidden="true"></div>
+        <canvas id="neige" aria-hidden="true"></canvas>
+        <p class="message-final" id="message-final" hidden>Joyeuses fêtes et belle année 2027 !<small>Résultats du Grand jeu de Noël le lundi 4 janvier sur Agora</small></p>
+      </div>
+    </div>
+  </div>
+  <p class="indice-defilement">Faites glisser pour explorer le village</p>
+</main>
+
+<!-- Fenêtre de contenu -->
+<div class="dialogue" id="dialogue" role="dialog" aria-modal="true" aria-labelledby="d-titre" aria-hidden="true">
+  <div class="carte">
+    <button class="fermer" id="d-fermer" type="button" aria-label="Fermer et revenir au village">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12z"/></svg>
+    </button>
+    <div class="carte-tete"><div class="d-medaillon" id="d-medaillon" aria-hidden="true"></div><div><p class="jour" id="d-jour"></p><h2 id="d-titre"></h2><p class="d-consigne" id="d-consigne"></p></div></div>
+    <div class="carte-corps" id="d-corps"></div>
+    <div class="carte-pied"><button class="bouton-retour" id="d-retour" type="button">Retour au village</button></div>
+  </div>
+</div>
+
+<!-- Écran d'accueil : présentation du calendrier et du Grand jeu de Noël (première visite, puis via « Des cadeaux à gagner ! ») -->
+<div class="accueil" id="accueil" role="dialog" aria-modal="true" aria-labelledby="ac-titre" hidden>
+  <div class="ac-carte">
+    <button class="fermer" id="ac-fermer" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12z"/></svg></button>
+    <div class="ac-houx" aria-hidden="true"></div>
+    <h2 id="ac-titre"></h2>
+    <p class="ac-intro" id="ac-intro"></p>
+    <div class="ac-jeu">
+      <span class="ac-cadeau" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="10" y="27" width="44" height="29" rx="3" fill="#c0392b"/><rect x="7" y="19" width="50" height="10" rx="3" fill="#a52d22"/><rect x="28.5" y="19" width="7" height="37" fill="#f2c14e"/><path d="M32 19c-5-9-15-10-14-3 1 4 8 4 14 3zm0 0c5-9 15-10 14-3-1 4-8 4-14 3z" fill="#f2c14e"/></svg></span>
+      <div><strong id="ac-jeu-titre"></strong><span id="ac-jeu-texte"></span></div>
+    </div>
+    <ol class="ac-etapes" id="ac-etapes"></ol>
+    <p class="ac-note" id="ac-note"></p>
+    <div class="ac-actions"><button class="c-bouton c-rouge" id="ac-go" type="button"></button></div>
+  </div>
+</div>
+
+<!-- Liste des cases -->
+<aside class="panneau" id="panneau" aria-hidden="true" aria-labelledby="p-titre">
+  <div class="panneau-tete"><h2 id="p-titre">Mes cases</h2>
+    <button class="fermer" id="p-fermer" type="button" aria-label="Fermer la liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12z"/></svg></button>
+  </div>
+  <ul id="liste-cases"></ul>
+</aside>
+
+<!-- Mode démonstration -->
+<section class="demo" id="demo" hidden aria-label="Mode démonstration">
+  <h2>Mode démonstration</h2>
+  <label for="demo-date">Date simulée : <strong id="demo-date-txt"></strong></label>
+  <input type="range" id="demo-date" min="0" max="24" step="1" value="24">
+  <label><input type="checkbox" id="demo-tout"> Débloquer toutes les cases</label>
+  <div class="ligne"><button type="button" id="demo-raz">Refermer les cases</button><button type="button" id="demo-finale">Voir l'animation finale</button></div>
+</section>
+
+<div class="notif" id="notif" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/integration.js"></script>
+<script src="js/contenus.js"></script>
+<script src="js/moteur.js"></script>
+</body>
+</html>
