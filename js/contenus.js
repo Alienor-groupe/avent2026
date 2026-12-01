@@ -62,10 +62,11 @@
     info.addEventListener("click", (e) => { e.stopPropagation(); bulle.hidden = !bulle.hidden; info.setAttribute("aria-expanded", String(!bulle.hidden)); });
     const action = el("div", { class: "c-jeu-action" });
     const aJouer = !!(cfg.tirage && cfg.tirage.finirLeJeu) && JEUX.has((cas.contenu || {}).type) && !new Set(memo.lire("finis", [])).has(cas.numero) && !new Set(memo.lire("tickets", [])).has(cas.numero);
+    const accroche = el("span", {}, T.accroche || "Une participation par jour : ouvrez la case, cliquez, c'est tout !");
     const boite = el("div", { class: "c-tirage c-jeu" }, [
       el("div", { class: "c-jeu-tete" }, [
         el("span", { class: "c-jeu-cadeau", "aria-hidden": "true", html: `<svg viewBox="0 0 64 64"><rect x="10" y="27" width="44" height="29" rx="3" fill="#c0392b"/><rect x="7" y="19" width="50" height="10" rx="3" fill="#a52d22"/><rect x="28.5" y="19" width="7" height="37" fill="#f2c14e"/><path d="M32 19c-5-9-15-10-14-3 1 4 8 4 14 3zm0 0c5-9 15-10 14-3-1 4-8 4-14 3z" fill="#f2c14e"/></svg>` }),
-        el("div", { class: "c-jeu-textes" }, [el("strong", {}, T.titre || "Grand jeu de Noël"), el("span", {}, T.accroche || "Une participation par jour : ouvrez la case, cliquez, c'est tout !")]),
+        el("div", { class: "c-jeu-textes" }, [el("strong", {}, T.titre || "Grand jeu de Noël"), accroche]),
         info]),
       bulle, action]);
     if (aJouer) {
@@ -78,6 +79,17 @@
         verrou.remove(); action.hidden = false; boite.classList.remove("verrouille"); boite.classList.add("debloque");
       };
       document.addEventListener("avent:fini", ecoute);
+    }
+    // coup de pouce : jeu terminé et pas encore participé → la barre s'illumine et le rappelle
+    if (!aJouer) {
+      const pouce = (e) => {
+        if (e.detail.numero !== cas.numero) return;
+        document.removeEventListener("avent:fini", pouce);
+        if (new Set(memo.lire("tickets", [])).has(cas.numero) || !action.querySelector(".c-rouge, .c-envoi")) return;
+        accroche.textContent = "Bravo ! N'oubliez pas de tenter votre chance 🎁";
+        boite.classList.remove("coup-de-pouce"); void boite.offsetWidth; boite.classList.add("coup-de-pouce");
+      };
+      document.addEventListener("avent:fini", pouce);
     }
     // participations closes après la date de clôture
     if (T.cloture && new Date() > new Date(T.cloture)) {
