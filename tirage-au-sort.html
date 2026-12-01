@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tableau de bord – Calendrier de l'Avent d'Aliénor</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap");
+  :root { --primaire: #008BBA; --primaire-fonce: #006a8e; --texte: #4E4B53; --texte-doux: #7a7780; --fond: #f4f6f8; --carte: #fff; --trait: #e3e7ec; --or: #e3a83c; --rouge: #c0392b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Open Sans", system-ui, sans-serif; color: var(--texte); background: var(--fond); font-size: 14px; }
+  header { background: #1f4e79; color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  header span { opacity: .75; font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 60px; display: grid; gap: 20px; }
+  .carte { background: var(--carte); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); padding: 20px 22px; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  .aide { margin: 0 0 14px; color: var(--texte-doux); font-size: 13px; }
+  .depot { display: block; border: 2px dashed #b9c7d4; border-radius: 12px; padding: 26px; text-align: center; transition: background .2s, border-color .2s; cursor: pointer; }
+  .depot.survol { background: #e9f5fa; border-color: var(--primaire); }
+  .depot strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .ligne { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 14px; }
+  label { font-size: 13px; }
+  input[type=text], input[type=number] { font: inherit; padding: 7px 10px; border: 1px solid #c9d2db; border-radius: 8px; }
+  button { font: 600 14px "Open Sans", sans-serif; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; background: var(--primaire); color: #fff; }
+  button:hover { background: var(--primaire-fonce); }
+  button.secondaire { background: #fff; color: var(--primaire); box-shadow: inset 0 0 0 1.5px var(--primaire); }
+  button:disabled { opacity: .45; cursor: default; }
+  .statut { font-size: 13px; color: var(--texte-doux); }
+  .statut.erreur { color: var(--rouge); }
+  .tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .tuile { background: var(--carte); border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .tuile b { display: block; font-size: 30px; font-weight: 800; color: #1f2a37; line-height: 1.1; }
+  .tuile span { font-size: 12.5px; color: var(--texte-doux); }
+  .graphe { position: relative; }
+  .graphe svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .graphe .axe text { font-size: 11px; fill: #8a8f98; }
+  .graphe .grille line { stroke: #edf0f3; }
+  .graphe .barre { fill: var(--primaire); }
+  .graphe .barre.weekend { fill: #7fc4dc; }
+  .graphe .cible { fill: transparent; cursor: default; }
+  .graphe .cible:hover + .barre, .graphe g.b:hover .barre { fill: var(--primaire-fonce); }
+  .infobulle { position: absolute; pointer-events: none; background: #1f2a37; color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .1s; }
+  .legende { display: flex; gap: 16px; font-size: 12px; color: var(--texte-doux); margin-top: 6px; }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--texte-doux); border-bottom: 1px solid var(--trait); padding: 6px 8px; }
+  td { border-bottom: 1px solid #f0f2f5; padding: 6px 8px; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .defile { max-height: 320px; overflow: auto; }
+  .tirage { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
+  .roue { min-height: 150px; border-radius: 14px; background: radial-gradient(circle at 50% 30%, #fff8e6, #fbe9c4); display: grid; place-items: center; text-align: center; padding: 20px; box-shadow: inset 0 0 0 2px #f1d79d; }
+  .roue .nom { font-size: 26px; font-weight: 800; color: #8e2b25; }
+  .roue .detail { font-size: 13px; color: #7a5a2a; margin-top: 4px; }
+  .roue.tourne .nom { filter: blur(.6px); opacity: .8; }
+  .roue.gagne { animation: gagne .7s ease-out; }
+  @keyframes gagne { 0% { transform: scale(.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  ol.gagnants { margin: 0; padding-left: 22px; } ol.gagnants li { padding: 4px 0; }
+  .resultats { display: grid; gap: 20px; }
+  .masque { display: none !important; }
+  .note { font-size: 12px; color: var(--texte-doux); }
+  @media (max-width: 860px) { .tuiles { grid-template-columns: 1fr 1fr; } .deux, .tirage { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Tableau de bord · Calendrier de l'Avent d'Aliénor</h1><span>Réservé à l'équipe communication</span></header>
+<main>
+  <section class="carte">
+    <h2>1. Charger les participations</h2>
+    <p class="aide">Dans Microsoft Forms : onglet <b>Réponses</b> → <b>Ouvrir dans Excel</b>, enregistrez le fichier, puis glissez-le ici. Le fichier est lu uniquement dans ce navigateur : rien n'est envoyé ni enregistré en ligne.</p>
+    <label class="depot" id="depot" tabindex="0">
+      <strong>Glissez le fichier Excel (.xlsx) ou CSV ici</strong>
+      <span class="statut">ou cliquez pour le choisir</span>
+      <input type="file" id="fichier" accept=".xlsx,.csv" hidden>
+    </label>
+    <div class="ligne">
+      <label>Ne garder que les adresses se terminant par :
+        <input type="text" id="domaines" size="34" value="" placeholder="ex. : alienor-groupe.com, aqciom.fr" title="Plusieurs domaines possibles, séparés par des virgules. Laisser vide pour tout garder.">
+      </label>
+      <button class="secondaire" id="exemple" type="button">Essayer avec des données fictives</button>
+      <span class="statut" id="statut"></span>
+    </div>
+  </section>
+
+  <div id="resultats" class="resultats masque">
+    <div class="tuiles">
+      <div class="tuile"><b id="k-part">–</b><span>participations valides<br>(1 par personne et par case)</span></div>
+      <div class="tuile"><b id="k-uniq">–</b><span>participants différents</span></div>
+      <div class="tuile"><b id="k-moy">–</b><span>participations en moyenne par jour</span></div>
+      <div class="tuile"><b id="k-rec">–</b><span id="k-rec-l">jour record</span></div>
+    </div>
+
+    <section class="carte">
+      <h2>Participations par jour</h2>
+      <p class="aide">Du 1er au 31 décembre, selon la date d'envoi. Les week-ends sont en bleu clair. Survolez une barre pour le détail.</p>
+      <div class="graphe" id="g-jours"></div>
+      <div class="legende"><span><i style="background:var(--primaire)"></i>semaine</span><span><i style="background:#7fc4dc"></i>week-end</span></div>
+    </section>
+
+    <section class="carte">
+      <h2>Participations par case</h2>
+      <p class="aide">Quelles cases ont le plus fait jouer.</p>
+      <div class="graphe" id="g-cases"></div>
+    </section>
+
+    <div class="deux">
+      <section class="carte">
+        <h2>Par domaine d'adresse</h2>
+        <p class="aide">Utile pour voir quelles entités participent (selon l'adresse e-mail).</p>
+        <div class="defile"><table id="t-dom"></table></div>
+      </section>
+      <section class="carte">
+        <h2>Tickets par participant</h2>
+        <p class="aide">1 case jouée = 1 ticket pour le tirage.</p>
+        <div class="defile"><table id="t-pers"></table></div>
+      </section>
+    </div>
+
+    <section class="carte">
+      <h2>2. Le tirage au sort</h2>
+      <p class="aide">Chaque ticket a la même chance : une personne qui a joué 12 cases a 12 fois plus de chances qu'une personne qui en a joué une. Un gagnant ne peut pas être tiré deux fois.</p>
+      <div class="tirage">
+        <div>
+          <div class="roue" id="roue"><div><div class="nom">Prêt pour le tirage</div><div class="detail" id="roue-detail"></div></div></div>
+          <div class="ligne">
+            <button id="tirer" type="button">Lancer le tirage</button>
+            <button class="secondaire" id="exporter" type="button" disabled>Exporter les gagnants (CSV)</button>
+            <button class="secondaire" id="effacer" type="button" disabled>Recommencer</button>
+          </div>
+        </div>
+        <div>
+          <h2 style="font-size:14px">Gagnants</h2>
+          <ol class="gagnants" id="gagnants"></ol>
+          <p class="note" id="info-tickets"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const MOIS = 11, ANNEE = 2026, NB_JOURS = 31;      // décembre 2026 (mois 0-indexé)
+const CLOTURE = new Date(2027, 0, 1, 0, 0, 0);    // participations acceptées jusqu'au 31 décembre inclus
+const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+let donnees = null, gagnants = [];
+
+/* ---------- Lecture du fichier ---------- */
+const depot = $("#depot"), entree = $("#fichier");
+["dragenter", "dragover"].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.add("survol"); }));
+["dragleave", "drop"].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.remove("survol"); }));
+depot.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) lire(f); });
+entree.addEventListener("change", () => { if (entree.files[0]) lire(entree.files[0]); });
+depot.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); entree.click(); } });
+$("#domaines").addEventListener("change", () => donnees && analyser(donnees.brut));
+
+function statut(t, erreur) { const s = $("#statut"); s.textContent = t; s.classList.toggle("erreur", !!erreur); }
+
+async function lire(f) {
+  try {
+    statut("Lecture de « " + f.name + " »…");
+    const lignes = /\.csv$/i.test(f.name) ? lireCSV(await f.text()) : await lireXLSX(await f.arrayBuffer());
+    analyser(lignes);
+    statut("« " + f.name + " » : " + (lignes.length - 1) + " lignes lues.");
+  } catch (e) { console.error(e); statut("Impossible de lire ce fichier : " + e.message, true); }
+}
+
+function lireCSV(txt) {
+  txt = txt.replace(/^﻿/, "");
+  const sep = (txt.split("\n")[0].match(/;/g) || []).length > (txt.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const lignes = []; let ligne = [], champ = "", guill = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (guill) { if (c === '"') { if (txt[i + 1] === '"') { champ += '"'; i++; } else guill = false; } else champ += c; }
+    else if (c === '"') guill = true;
+    else if (c === sep) { ligne.push(champ); champ = ""; }
+    else if (c === "\n") { ligne.push(champ.replace(/\r$/, "")); lignes.push(ligne); ligne = []; champ = ""; }
+    else champ += c;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes.filter(l => l.some(v => v !== ""));
+}
+
+/* Lecteur .xlsx minimal sans dépendance : zip (API DecompressionStream du navigateur) + XML */
+async function lireXLSX(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("ce n'est pas un fichier Excel valide");
+  const n = v.getUint16(eocd + 10, true); let p = v.getUint32(eocd + 16, true);
+  const fichiers = {};
+  for (let k = 0; k < n; k++) {
+    const meth = v.getUint16(p + 10, true), tc = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), le = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    fichiers[dec.decode(u8.subarray(p + 46, p + 46 + ln))] = { meth, tc, off };
+    p += 46 + ln + le + lc;
+  }
+  async function extraire(nom) {
+    const f = fichiers[nom]; if (!f) return null;
+    const debut = f.off + 30 + v.getUint16(f.off + 26, true) + v.getUint16(f.off + 28, true), brut = u8.subarray(debut, debut + f.tc);
+    if (f.meth === 0) return dec.decode(brut);
+    const flux = new Blob([brut]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return await new Response(flux).text();
+  }
+  const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+  const partages = [];
+  const ss = await extraire("xl/sharedStrings.xml");
+  if (ss) xml(ss).querySelectorAll("si").forEach(si => partages.push([...si.querySelectorAll("t")].map(t => t.textContent).join("")));
+  // première feuille du classeur
+  let chemin = "xl/worksheets/sheet1.xml";
+  const wb = await extraire("xl/workbook.xml"), rels = await extraire("xl/_rels/workbook.xml.rels");
+  if (wb && rels) {
+    const s1 = xml(wb).querySelector("sheet"), rid = s1 && (s1.getAttribute("r:id") || s1.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"));
+    const rel = rid && [...xml(rels).querySelectorAll("Relationship")].find(r => r.getAttribute("Id") === rid);
+    if (rel) chemin = "xl/" + rel.getAttribute("Target").replace(/^\/?xl\//, "").replace(/^\//, "");
+  }
+  const feuille = await extraire(chemin); if (!feuille) throw new Error("feuille introuvable");
+  const lignes = [];
+  xml(feuille).querySelectorAll("sheetData > row").forEach(row => {
+    const l = [];
+    row.querySelectorAll("c").forEach(c => {
+      const ref = c.getAttribute("r") || "", col = ref.replace(/\d+/g, "").split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute("t"), vEl = c.querySelector("v"), isEl = c.querySelector("is");
+      let val = vEl ? vEl.textContent : isEl ? isEl.textContent : "";
+      if (t === "s") val = partages[+val] ?? "";
+      l[col >= 0 ? col : l.length] = val;
+    });
+    lignes.push(Array.from(l, x => x ?? ""));
+  });
+  return lignes;
+}
+
+/* ---------- Analyse ---------- */
+function trouverColonne(entetes, motifs) { for (const m of motifs) { const i = entetes.findIndex(h => m.test(h)); if (i >= 0) return i; } return -1; }
+function versDate(v) {
+  if (v === "" || v == null) return null;
+  if (/^\d+(\.\d+)?$/.test(String(v))) { const n = +v; if (n > 20000 && n < 80000) return new Date(Math.round((n - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4); }
+  let m = String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) { const a = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(a, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)); }
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+
+function analyser(lignes) {
+  if (!lignes || lignes.length < 2) throw new Error("le fichier ne contient aucune réponse");
+  const entetes = lignes[0].map(h => String(h).trim());
+  const iMail = trouverColonne(entetes, [/messagerie/i, /^e-?mail/i, /courriel/i, /adresse/i]);
+  const iNom = trouverColonne(entetes, [/^nom$/i, /^name$/i, /nom/i]);
+  const iDate = trouverColonne(entetes, [/heure de fin/i, /completion/i, /heure de d[ée]but/i, /start time/i, /date|horodat/i]);
+  const iCase = trouverColonne(entetes, [/^case$/i, /case/i, /num[ée]ro/i]);
+  if (iMail < 0 || iCase < 0) { statut("Colonnes non reconnues : il faut une colonne e-mail et une colonne « Case ». Colonnes trouvées : " + entetes.join(", "), true); return; }
+  const domaines = $("#domaines").value.split(",").map(d => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
+  const vues = new Set(), tickets = []; let rejets = 0, doublons = 0, tardifs = 0;
+  for (const l of lignes.slice(1)) {
+    const mail = String(l[iMail] || "").trim().toLowerCase(), num = parseInt(String(l[iCase] || "").replace(/\D/g, ""), 10);
+    if (!mail || !(num >= 1 && num <= 24)) { rejets++; continue; }
+    if (domaines.length && !domaines.some(d => mail.endsWith("@" + d) || mail.endsWith("." + d))) { rejets++; continue; }
+    const quand = iDate >= 0 ? versDate(l[iDate]) : null;
+    if (quand && quand >= CLOTURE) { tardifs++; continue; }
+    const cle = mail + "|" + num;
+    if (vues.has(cle)) { doublons++; continue; }
+    vues.add(cle);
+    tickets.push({ mail, nom: iNom >= 0 && l[iNom] ? String(l[iNom]).trim() : mail.split("@")[0], num, date: quand });
+  }
+  donnees = { brut: lignes, tickets, rejets, doublons, tardifs };
+  afficher();
+}
+
+/* ---------- Affichage ---------- */
+function afficher() {
+  const { tickets, rejets, doublons, tardifs } = donnees;
+  $("#resultats").classList.remove("masque");
+  const parJour = Array(NB_JOURS).fill(0), uniqJour = Array.from({ length: NB_JOURS }, () => new Set()), parCase = Array(24).fill(0), parPers = new Map(), parDom = new Map();
+  tickets.forEach(t => {
+    parCase[t.num - 1]++;
+    if (t.date && t.date.getMonth() === MOIS && t.date.getFullYear() === ANNEE) { parJour[t.date.getDate() - 1]++; uniqJour[t.date.getDate() - 1].add(t.mail); }
+    const p = parPers.get(t.mail) || { nom: t.nom, n: 0 }; p.n++; parPers.set(t.mail, p);
+    const d = t.mail.split("@")[1] || "?"; const e = parDom.get(d) || { n: 0, pers: new Set() }; e.n++; e.pers.add(t.mail); parDom.set(d, e);
+  });
+  const joursActifs = parJour.filter(x => x > 0).length || 1, rec = parJour.indexOf(Math.max(...parJour));
+  $("#k-part").textContent = tickets.length.toLocaleString("fr-FR");
+  $("#k-uniq").textContent = parPers.size.toLocaleString("fr-FR");
+  $("#k-moy").textContent = (tickets.length / joursActifs).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  $("#k-rec").textContent = Math.max(...parJour) ? (rec + 1) + " déc." : "–";
+  $("#k-rec-l").textContent = Math.max(...parJour) ? "jour record (" + parJour[rec] + " participations)" : "jour record";
+  barres($("#g-jours"), parJour.map((v, i) => {
+    const d = new Date(ANNEE, MOIS, i + 1), we = d.getDay() === 0 || d.getDay() === 6;
+    return { v, label: String(i + 1), we, info: `${JOURS[d.getDay()]} ${i + 1} déc. : ${v} participation${v > 1 ? "s" : ""}, ${uniqJour[i].size} personne${uniqJour[i].size > 1 ? "s" : ""}` };
+  }));
+  barres($("#g-cases"), parCase.map((v, i) => ({ v, label: String(i + 1), info: `Case ${i + 1} : ${v} participation${v > 1 ? "s" : ""}` })));
+  $("#t-dom").innerHTML = `<tr><th>Domaine</th><th class="n">Personnes</th><th class="n">Participations</th></tr>` +
+    [...parDom].sort((a, b) => b[1].n - a[1].n).map(([d, e]) => `<tr><td>@${esc(d)}</td><td class="n">${e.pers.size}</td><td class="n">${e.n}</td></tr>`).join("");
+  $("#t-pers").innerHTML = `<tr><th>Nom</th><th class="n">Tickets</th></tr>` +
+    [...parPers.values()].sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom)).map(p => `<tr><td>${esc(p.nom)}</td><td class="n">${p.n}</td></tr>`).join("");
+  $("#info-tickets").textContent = `${tickets.length} tickets dans l'urne` + (doublons ? ` · ${doublons} doublon${doublons > 1 ? "s" : ""} écarté${doublons > 1 ? "s" : ""} (même personne, même case)` : "") + (rejets ? ` · ${rejets} ligne${rejets > 1 ? "s" : ""} ignorée${rejets > 1 ? "s" : ""} (adresse hors domaine ou case manquante)` : "") + (tardifs ? ` · ${tardifs} participation${tardifs > 1 ? "s" : ""} après la clôture du 31 décembre écartée${tardifs > 1 ? "s" : ""}` : "") + ".";
+  majTirage();
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* Histogramme SVG : barres fines à bout arrondi, grille discrète, infobulle au survol */
+function barres(hote, pts) {
+  const L = 1000, H = 260, mg = { g: 34, d: 8, h: 12, b: 26 }, max = Math.max(4, ...pts.map(p => p.v));
+  const pas = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : max / Math.pow(10, Math.floor(Math.log10(max))) > 2 ? 1 : 0.5);
+  const haut = Math.ceil(max / pas) * pas, lc = (L - mg.g - mg.d) / pts.length, lb = Math.min(26, lc * 0.62);
+  const y = v => mg.h + (H - mg.h - mg.b) * (1 - v / haut);
+  let s = `<svg viewBox="0 0 ${L} ${H}" role="img"><g class="grille axe">`;
+  for (let v = 0; v <= haut + 1e-9; v += pas) s += `<line x1="${mg.g}" x2="${L - mg.d}" y1="${y(v)}" y2="${y(v)}"/><text x="${mg.g - 8}" y="${y(v) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  s += `</g><g class="axe">`;
+  pts.forEach((p, i) => s += `<text x="${mg.g + lc * (i + 0.5)}" y="${H - 8}" text-anchor="middle">${p.label}</text>`);
+  s += `</g>`;
+  pts.forEach((p, i) => {
+    const x = mg.g + lc * (i + 0.5) - lb / 2, h = y(0) - y(p.v), r = Math.min(4, h / 2, lb / 2);
+    const d = p.v > 0 ? `M${x},${y(0)} V${y(p.v) + r} Q${x},${y(p.v)} ${x + r},${y(p.v)} H${x + lb - r} Q${x + lb},${y(p.v)} ${x + lb},${y(p.v) + r} V${y(0)} Z` : "";
+    s += `<g class="b" data-i="${i}"><rect class="cible" x="${mg.g + lc * i}" y="${mg.h}" width="${lc}" height="${H - mg.h - mg.b}"/>${d ? `<path class="barre${p.we ? " weekend" : ""}" d="${d}"/>` : ""}</g>`;
+  });
+  s += `<line x1="${mg.g}" x2="${L - mg.d}" y1="${y(0)}" y2="${y(0)}" stroke="#c9d2db"/></svg><div class="infobulle"></div>`;
+  hote.innerHTML = s;
+  const bulle = hote.querySelector(".infobulle"), svg = hote.querySelector("svg");
+  hote.querySelectorAll("g.b").forEach(g => {
+    g.addEventListener("mouseenter", () => {
+      const i = +g.dataset.i, k = svg.clientWidth / L;
+      bulle.textContent = pts[i].info; bulle.style.left = (mg.g + lc * (i + 0.5)) * k + "px"; bulle.style.top = y(pts[i].v) * k + "px"; bulle.style.opacity = 1;
+    });
+    g.addEventListener("mouseleave", () => bulle.style.opacity = 0);
+  });
+  // vue tableau pour les lecteurs d'écran
+  svg.setAttribute("aria-label", pts.map(p => p.info).join(" ; "));
+}
+
+/* ---------- Tirage ---------- */
+function hasardSur(n) { const a = new Uint32Array(1); const lim = Math.floor(0x100000000 / n) * n; do { crypto.getRandomValues(a); } while (a[0] >= lim); return a[0] % n; }
+function urne() { const exclus = new Set(gagnants.map(g => g.mail)); return (donnees ? donnees.tickets : []).filter(t => !exclus.has(t.mail)); }
+function majTirage() {
+  const u = urne();
+  $("#tirer").disabled = !u.length;
+  $("#tirer").textContent = gagnants.length ? "Tirer le gagnant suivant" : "Lancer le tirage";
+  $("#exporter").disabled = $("#effacer").disabled = !gagnants.length;
+  $("#roue-detail").textContent = u.length ? `${u.length} tickets, ${new Set(u.map(t => t.mail)).size} personnes en lice` : "";
+  $("#gagnants").innerHTML = gagnants.map(g => `<li><b>${esc(g.nom)}</b> · ${esc(g.mail)} <span class="note">(${g.tickets} ticket${g.tickets > 1 ? "s" : ""}, ticket gagnant : case ${g.num})</span></li>`).join("");
+}
+$("#tirer").addEventListener("click", () => {
+  const u = urne(); if (!u.length) return;
+  const roue = $("#roue"), nom = roue.querySelector(".nom"); $("#tirer").disabled = true;
+  roue.classList.remove("gagne"); roue.classList.add("tourne");
+  const debut = performance.now(), duree = 2600;
+  (function defile(t) {
+    const p = (t - debut) / duree;
+    if (p < 1) { nom.textContent = u[hasardSur(u.length)].nom; setTimeout(() => requestAnimationFrame(defile), 40 + p * p * 260); return; }
+    const g = u[hasardSur(u.length)];
+    gagnants.push({ ...g, tickets: donnees.tickets.filter(t => t.mail === g.mail).length });
+    roue.classList.remove("tourne"); void roue.offsetWidth; roue.classList.add("gagne");
+    nom.textContent = "🎉 " + g.nom;
+    majTirage();
+    $("#roue-detail").textContent = `Gagnant n°${gagnants.length} · ${g.mail}`;
+  })(debut);
+});
+$("#effacer").addEventListener("click", () => { gagnants = []; $("#roue .nom").textContent = "Prêt pour le tirage"; majTirage(); });
+// téléchargement : via la plateforme quand la page est publiée, sinon lien classique (fichier ouvert en local)
+let telechargements = null;
+if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { telechargements = d; }).catch(() => {});
+$("#exporter").addEventListener("click", async () => {
+  const csv = "\uFEFFRang;Nom;E-mail;Tickets;Case du ticket gagnant\n" + gagnants.map((g, i) => [i + 1, g.nom, g.mail, g.tickets, g.num].join(";")).join("\n");
+  const nom = "gagnants-calendrier-avent.csv";
+  if (telechargements) { try { await telechargements.save({ filename: nom, data: csv }); } catch (e) { statut("Téléchargement annulé.", true); } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = nom; a.click();
+});
+
+/* ---------- Données fictives pour essayer ---------- */
+$("#exemple").addEventListener("click", () => {
+  const prenoms = ["Camille", "Julien", "Sophie", "Karim", "Léa", "Thomas", "Inès", "Nicolas", "Claire", "Mehdi", "Julie", "Antoine", "Sarah", "Hugo", "Manon", "Yanis", "Laura", "Pierre", "Emma", "Lucas"];
+  const noms = ["Martin", "Bernard", "Dubois", "Moreau", "Laurent", "Garcia", "Roux", "Fournier", "Girard", "Lefèvre"];
+  const lignes = [["ID", "Heure de début", "Heure de fin", "Adresse de messagerie", "Nom", "Case"]];
+  let id = 1;
+  for (let p = 0; p < 60; p++) {
+    const pr = prenoms[p % prenoms.length], nm = noms[(p * 7) % noms.length], mail = `${pr}.${nm}${p}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") + "@alienor-groupe.com";
+    const assiduite = 0.15 + (p % 10) / 12;
+    for (let j = 1; j <= 24; j++) if (Math.random() < assiduite * (j % 7 === 5 || j % 7 === 6 ? 0.5 : 1)) {
+      const jour = Math.min(24, j + (Math.random() < 0.25 ? 1 + Math.floor(Math.random() * 2) : 0));
+      lignes.push([id++, `${jour}/12/2026 09:${String(10 + p % 50).padStart(2, "0")}`, `${jour}/12/2026 09:${String(11 + p % 48).padStart(2, "0")}`, mail, `${pr} ${nm}`, String(j)]);
+    }
+  }
+  gagnants = []; analyser(lignes); statut("Données fictives : 60 collaborateurs imaginaires.");
+});
+</script>
+</body>
+</html>
