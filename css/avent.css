@@ -1440,9 +1440,18 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 
 /* coup de pouce après une partie terminée : la barre du Grand jeu s'illumine */
 .c-jeu.coup-de-pouce { animation: pouce 1.1s ease-in-out 3; }
-.c-jeu.coup-de-pouce .c-jeu-textes span { color: #a8321f; font-weight: 700; }
 .c-jeu.coup-de-pouce .c-jeu-cadeau { animation: cadeau-pouce .6s ease-in-out 4; }
 .c-jeu.coup-de-pouce .c-bouton.c-rouge { animation: brille 1.6s ease-out 2; }
 @keyframes pouce { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0); } 50% { box-shadow: 0 0 0 6px rgba(242, 193, 78, .55), 0 0 22px rgba(242, 193, 78, .7); } }
 @keyframes cadeau-pouce { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .c-jeu.coup-de-pouce, .c-jeu.coup-de-pouce .c-jeu-cadeau, .c-jeu.coup-de-pouce .c-bouton.c-rouge { animation: none; } .c-jeu.coup-de-pouce { box-shadow: 0 0 0 3px rgba(242, 193, 78, .7); } }
+
+/* rappel sous le résultat du jeu */
+.c-rappel-chance { margin: 10px auto 0; padding: 8px 16px; max-width: 640px; width: fit-content; border-radius: 10px; background: #fff4e0; box-shadow: inset 0 0 0 1px #f0d39a; color: #8a3a12; font-weight: 700; font-size: 14px; line-height: 1.4; text-align: center; animation: debloque .6s cubic-bezier(.3, 1.6, .5, 1); }
+/* case 1 : question et explication sur une seule ligne */
+.c-estimation { max-width: 640px; }
+.c-estimation .es-ligne { max-width: 440px; margin-left: auto; margin-right: auto; }
+.c-estimation .es-curseur { display: block; width: 100%; max-width: 440px; margin: 4px auto 14px; }
+.c-estimation .es-retour { text-align: center; }
+.c-sous-jeu .c-rappel-chance { flex-basis: 100%; }
+.q-fin .c-rappel-chance { margin-top: 18px; }
