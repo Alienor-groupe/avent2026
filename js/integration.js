@@ -51,12 +51,39 @@
       return { ok: true, message: "Participation enregistrée (démonstration : stockée uniquement sur ce poste)." };
     },
 
-    /** Mesure d'audience (facultatif). */
-    suivi(evenement, donnees) { /* ex. : envoyer à votre outil de statistiques */ },
+    /** Mesure d'audience, anonyme (aucun e-mail) : une « visite » par navigateur et par jour,
+        une « ouverture » par case et par navigateur. Envoyée au même script Google que les
+        participations, qui la range dans l'onglet « Visites ». Désactivable : mesureAudience: false. */
+    suivi(evenement, donnees) {
+      if (!cfg.envoiDirect || cfg.mesureAudience === false) return;
+      if (evenement !== "visite" && evenement !== "ouverture") return;
+      if (location.protocol === "file:" || modeTest()) return;   // pas de comptage pendant les tests
+      const url = cfg.envoiDirect + (cfg.envoiDirect.includes("?") ? "&" : "?") +
+        new URLSearchParams({ type: evenement, case: String((donnees && donnees.numero) || ""), date: new Date().toISOString() });
+      try { fetch(url, { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) { /* hors ligne : tant pis */ }
+    },
 
     /** Réinitialisation (mode démo uniquement). */
     async reinitialiser() { ecrire({}); }
   };
 
+  // mode admin / démo / date simulée : on ne compte rien
+  function modeTest() {
+    const q = new URLSearchParams(location.search);
+    let admin = false; try { admin = sessionStorage.getItem("avent-admin") === "1"; } catch (e) { }
+    return admin || document.documentElement.classList.contains("admin") || (cfg.demo && (cfg.demo.admin || cfg.demo.actifParDefaut)) ||
+      q.has("demo") || q.has("admin") || q.has("jour") || /^#(demo|admin)$/.test(location.hash);
+  }
+
   window.AgoraAvent = Object.assign({}, parDefaut, window.AgoraAventAdapter || {});
+
+  // une visite par navigateur et par jour (envoyée après le chargement, quand le mode admin est connu)
+  setTimeout(() => {
+    const jour = new Date().toLocaleDateString("fr-CA");   // AAAA-MM-JJ
+    try {
+      if (localStorage.getItem("avent-visite") === jour) return;
+      if (!modeTest()) localStorage.setItem("avent-visite", jour);
+    } catch (e) { return; }
+    window.AgoraAvent.suivi("visite", {});
+  }, 1500);
 })();
