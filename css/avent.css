@@ -1437,3 +1437,12 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
   .tr-soute::before { top: -14px; font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .tr-chrono.urgent { animation: none; } }
+
+/* coup de pouce après une partie terminée : la barre du Grand jeu s'illumine */
+.c-jeu.coup-de-pouce { animation: pouce 1.1s ease-in-out 3; }
+.c-jeu.coup-de-pouce .c-jeu-textes span { color: #a8321f; font-weight: 700; }
+.c-jeu.coup-de-pouce .c-jeu-cadeau { animation: cadeau-pouce .6s ease-in-out 4; }
+.c-jeu.coup-de-pouce .c-bouton.c-rouge { animation: brille 1.6s ease-out 2; }
+@keyframes pouce { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0); } 50% { box-shadow: 0 0 0 6px rgba(242, 193, 78, .55), 0 0 22px rgba(242, 193, 78, .7); } }
+@keyframes cadeau-pouce { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .c-jeu.coup-de-pouce, .c-jeu.coup-de-pouce .c-jeu-cadeau, .c-jeu.coup-de-pouce .c-bouton.c-rouge { animation: none; } .c-jeu.coup-de-pouce { box-shadow: 0 0 0 3px rgba(242, 193, 78, .7); } }
