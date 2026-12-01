@@ -80,16 +80,29 @@
       };
       document.addEventListener("avent:fini", ecoute);
     }
-    // coup de pouce : jeu terminé et pas encore participé → la barre s'illumine et le rappelle
+    // coup de pouce : partie terminée (gagnée ou non) et pas encore participé →
+    // une phrase de rappel s'affiche sous le résultat du jeu, et la barre du bas s'illumine (le bouton ne change pas)
     if (!aJouer) {
       const pouce = (e) => {
         if (e.detail.numero !== cas.numero) return;
-        document.removeEventListener("avent:fini", pouce);
+        document.removeEventListener("avent:fini", pouce); document.removeEventListener("avent:essai", pouce);
         if (new Set(memo.lire("tickets", [])).has(cas.numero) || !action.querySelector(".c-rouge, .c-envoi")) return;
-        accroche.textContent = "Bravo ! N'oubliez pas de tenter votre chance 🎁";
+        let carte = boite; while (carte && !(carte.querySelector && carte.querySelector(".c-bloc"))) carte = carte.parentElement;
+        if (carte && !carte.querySelector(".c-rappel-chance")) {
+          const rappel = el("p", { class: "c-rappel-chance" }, "🎁 N'oubliez pas de tenter votre chance au Grand jeu, juste en dessous !");
+          // écran de fin du quiz, sinon dernier message de résultat (jamais le compteur), dans le jeu de préférence
+          const fin = carte.querySelector(".c-bloc .q-fin");
+          const visibles = (sel) => [...carte.querySelectorAll(sel)].filter(z => z.textContent.trim() && !z.closest(".c-jeu") && !z.matches(".c-compteur, .q-points"));
+          const dansJeu = visibles(".c-droite-in [aria-live]:not([aria-live=off]), .c-droite-in .c-bravo, .c-droite-in .c-retour");
+          const ailleurs = visibles(".c-bloc [aria-live]:not([aria-live=off]), .c-bloc .c-bravo, .c-bloc .c-retour");
+          const apres = dansJeu[dansJeu.length - 1] || ailleurs[ailleurs.length - 1];
+          if (fin) fin.appendChild(rappel);
+          else if (apres) { const conteneur = apres.parentElement && apres.parentElement.closest("[aria-live]:not([aria-live=off])"); (conteneur && carte.contains(conteneur) ? conteneur : apres).after(rappel); }
+          else (carte.querySelector(".c-sous-jeu") || carte.querySelector(".c-bloc")).appendChild(rappel);
+        }
         boite.classList.remove("coup-de-pouce"); void boite.offsetWidth; boite.classList.add("coup-de-pouce");
       };
-      document.addEventListener("avent:fini", pouce);
+      document.addEventListener("avent:fini", pouce); document.addEventListener("avent:essai", pouce);
     }
     // participations closes après la date de clôture
     if (T.cloture && new Date() > new Date(T.cloture)) {
@@ -498,7 +511,7 @@
         const ecart = Math.abs(val - c.valeur) / c.valeur, bon = ecart <= (c.tolerance ?? 0.1);
         [curseur, moins, plus, valider].forEach(b => b.disabled = true);
         retour.replaceChildren(
-          el("p", { class: "es-verdict " + (bon ? "bon" : "loin") }, val === c.valeur ? `Pile ${c.valeur} ! Précision d'ingénieur, chapeau.` : bon ? "Dans le mille, réflexe d'ingénieur !" : ecart < 0.4 ? "Pas loin ! Le métré était presque bon." : "Raté… il faudra revoir la note de calcul."),
+          el("p", { class: "es-verdict " + (bon ? "bon" : "loin") }, val === c.valeur ? `Pile ${c.valeur} ! Précision d'ingénieur, chapeau.` : bon ? "Dans le mille !" : ecart < 0.4 ? "Pas loin ! Le métré était presque bon." : "Raté… il faudra revoir la note de calcul."),
           el("p", {}, c.explication || ""));
         participer(numero, { type: "estimation", valeur: val });
       });
@@ -1053,6 +1066,7 @@
         const encore = el("button", { type: "button", class: "c-bouton" }, "↻ Réessayer");
         encore.addEventListener("click", () => { fini = false; perdu = false; lance = false; chrono.classList.remove("fini"); plateau.classList.remove("perdu"); fin.replaceChildren(); vider(); dessiner(); lancer(); });
         fin.replaceChildren(el("div", { class: "c-retour non tr-temps" }, [el("span", {}, "⏰ Temps écoulé ! Le traîneau n'est pas complet."), encore]));
+        document.dispatchEvent(new CustomEvent("avent:essai", { detail: { numero } }));
         dessiner(); apercu();
       }
       if (duree) afficher();
