@@ -454,9 +454,14 @@
   // Luge : entre hors champ à gauche, sort hors champ en bas
   /* Luge et chien partagent le bas du village : ils passent à tour de rôle, jamais en même temps */
   let pisteLibre = 0, tourChien = false;
+  /* Pendant l'ouverture d'une case (zoom, carte, final), personne ne passe : un passage en cours
+     s'interrompt sans changer de tour (le même repartira du début), et la piste reste libre
+     encore quelques secondes après la fermeture. */
+  const sceneOccupee = () => !!etat.occupe || !!etat.caseActive || !!document.querySelector("#dialogue.ouvert");
   function tourDe(qui, duree, pauseMin, pauseMax, dessiner) {
     let debut = -1;
     return (t) => {
+      if (sceneOccupee()) { debut = -1; pisteLibre = Math.max(pisteLibre, t + 4); dessiner(null); return; }
       if (debut < 0 && t >= pisteLibre && tourChien === (qui === "chien")) { debut = t; }
       if (debut < 0) { dessiner(null); return; }
       const u = (t - debut) / duree;
@@ -765,6 +770,7 @@
     }
     const premiere = !etat.ouvertes.has(c.numero);
     focusAvant = b;
+    etat.occupe = true;   // luge et chien s'effacent pendant l'ouverture
     if (premiere) {
       etat.ouvertes.add(c.numero);
       API.marquerOuverte(c.numero).catch(() => {});
@@ -916,7 +922,7 @@
     $("#d-corps").innerHTML = "";   // arrête vidéos / GIF
     document.querySelectorAll(".carte-pied .c-jeu").forEach(x => x.remove());
     if (etat.caseActive) rapprocher(etat.caseActive, false);
-    etat.caseActive = null;
+    etat.caseActive = null; etat.occupe = false;
     if (focusAvant) focusAvant.focus({ preventScroll: true });
   }
   $("#d-fermer").addEventListener("click", fermer);

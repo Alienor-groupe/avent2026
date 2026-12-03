@@ -509,10 +509,10 @@ window.AVENT_CONFIG = {
                    x: 838, y: 744, l: 104, h: 110, echelle: 1.14, repos: 0, reactions: [1, 2, 3], sautille: 3,
                    buee: [[0.295, 0.15], [0.56, 0.48], [0.835, 0.21]] },
     luge: { sprite: "assets/sprites/enfant-luge.png", l: 166, h: 150,
-            de: [-200, 470], a: [720, 1135], duree: 9.5, pauseMin: 25, pauseMax: 50 },
+            de: [-200, 470], a: [720, 1135], duree: 9.5, pauseMin: 10, pauseMax: 20 },   // attente avant le chien
     chien: { poses: ["assets/sprites/chien-galop-1.webp", "assets/sprites/chien-galop-2.webp", "assets/sprites/chien-galop-3.webp",
                      "assets/sprites/chien-galop-4.webp", "assets/sprites/chien-galop-5.webp", "assets/sprites/chien-galop-6.webp"],
-             l: 126, h: 81, de: [-160, 915], a: [1840, 935], duree: 15, pauseMin: 30, pauseMax: 60, cadence: 0.09, rebond: 3,
+             l: 126, h: 81, de: [-160, 915], a: [1840, 935], duree: 15, pauseMin: 12, pauseMax: 25, cadence: 0.09, rebond: 3,   // attente avant la luge
              traces: 7,   // secondes avant que les empreintes s'effacent
              // il s'assoit au milieu du chemin (a = position 0→1 sur le trajet), remue la queue, puis repart
              assis: { sprite: ["assets/sprites/chien-assis-1.webp", "assets/sprites/chien-assis-2.webp"], l: 115, h: 105, a: 0.42, duree: 3.2, cadence: 0.45 } },
