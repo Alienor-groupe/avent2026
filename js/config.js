@@ -284,11 +284,11 @@ window.AVENT_CONFIG = {
         description: "Chaque région de nos agences a ses traditions de Noël.",
         consigne: "Retournez les cartes pour les découvrir.",
         cartes: [
-          { emoji: "🕯️", lieu: "Lyon", agence: "Aliénor Ingénierie", texte: "Le 8 décembre, les Lyonnais posent des lumignons (petites bougies) sur leurs fenêtres. C'est l'origine de la Fête des Lumières, née en 1852." },
+          { emoji: "🕯️", lieu: "Lyon", agence: "Aliénor Ingénierie ARA", texte: "Le 8 décembre, les Lyonnais posent des lumignons (petites bougies) sur leurs fenêtres. C'est l'origine de la Fête des Lumières, née en 1852." },
           { emoji: "🍯", lieu: "Le Tholonet · Provence", agence: "ARD, Sigma, Aqciom, SEE", texte: "Après le « gros souper » du 24 décembre, on sert 13 desserts : fruits secs, nougats blanc et noir, pompe à l'huile… Ils restent sur la table trois jours !" },
-          { emoji: "🦪", lieu: "Pessac · Gironde", agence: "Aliénor Ingénierie, AIV, Aliénor AMO, Aqciom", texte: "Sur le bassin d'Arcachon, tout proche, les ostréiculteurs vendent une grande partie de leurs huîtres pendant les fêtes." },
+          { emoji: "🦪", lieu: "Pessac · Gironde", agence: "Aliénor Ingénierie NA, AIV, Aliénor AMO, Aqciom", texte: "Sur le bassin d'Arcachon, tout proche, les ostréiculteurs vendent une grande partie de leurs huîtres pendant les fêtes." },
           { emoji: "🎡", lieu: "Nice · Côte d'Azur", agence: "CEEC", texte: "À Nice, on peut fêter Noël presque au bord de la mer ! Chaque hiver, un village de Noël s'installe en centre-ville, avec ses chalets et sa grande roue." },
-          { emoji: "🛍️", lieu: "Paris · Puteaux", agence: "Aliénor Ingénierie, CL Infra, Aqciom, SEE", texte: "Depuis la fin du XIXe siècle, les grands magasins parisiens dévoilent chaque année leurs vitrines animées de Noël." },
+          { emoji: "🛍️", lieu: "Paris · Puteaux", agence: "Aliénor Ingénierie IDF, CL Infra, Aqciom, SEE", texte: "Depuis la fin du XIXe siècle, les grands magasins parisiens dévoilent chaque année leurs vitrines animées de Noël." },
           { emoji: "🏔️", lieu: "Savoie · Haute-Savoie", agence: "Actif, VRD Conception", texte: "En montagne, Noël rime avec marchés au bord des lacs, chalets illuminés… et vin chaud pour se réchauffer après la descente." }
         ]
       } },
@@ -327,7 +327,8 @@ window.AVENT_CONFIG = {
           { gauche: "Une cave pour son vin chaud", droite: "AIV", image: "assets/logos/aiv.webp" },
           { gauche: "Un data center pour les listes de cadeaux", droite: "CL Infra", image: "assets/logos/cl_infra.webp" },
           { gauche: "La rénovation de son chalet classé", droite: "Actif", image: "assets/logos/actif.webp" },
-          { gauche: "Le parking du traîneau et l'aire des rennes", droite: "VRD Conception", image: "assets/logos/vrd.webp" }
+          { gauche: "Le parking du traîneau et l'aire des rennes", droite: "VRD Conception", image: "assets/logos/vrd.webp" },
+          { gauche: "La charpente métallique de la nouvelle usine à jouets", droite: "SEE", image: "assets/logos/see.webp" }
         ],
         bonus: { question: "Le Père Noël descend par la cheminée. Quel DTU concerne les conduits de fumée ?", choix: ["DTU 13.3", "DTU 24.1", "DTU 40.11", "DTU 65.12"], bonne: 1, explication: "Le DTU 24.1, « Travaux de fumisterie ». Le Père Noël n'est pas au-dessus des normes." }
       } },
