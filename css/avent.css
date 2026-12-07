@@ -1767,3 +1767,7 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 .vx-bulle p { margin: 0 0 4px; font: italic 500 14px/1.35 Georgia, serif; }
 .vx-bulle span { font: 700 12px var(--police); color: #a8782a; }
 @media (prefers-reduced-motion: reduce) { .vx-etoile, .vx-etoile.nouveau { animation: none; } .vx-envol { display: none; } }
+
+/* consigne en haut de carte : cachée tant que l'écran de départ est affiché, puis rappel */
+.d-consigne .d-rappel { transition: opacity .4s; }
+.d-consigne .d-rappel.cache { display: none; }
