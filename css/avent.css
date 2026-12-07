@@ -1716,3 +1716,7 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 .cine.plein.au-village { background: transparent; pointer-events: none; }
 .cine.plein.au-village > .cine-passer { pointer-events: auto; }
 @media (max-width: 700px) { .cine-cadre > .cine-voeux.trois { top: 20%; } }
+
+/* case 7 : vraies photos (zoom dans la photo, qui remplit le cadre) */
+.zm-cadre.photo { height: clamp(170px, 52cqh, 320px); width: auto; max-width: 100%; aspect-ratio: 4 / 3; margin: 0 auto; background: #e9eef2; box-shadow: inset 0 0 0 1.5px #d6dde2; }
+.zm-cadre.photo .zm-img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
