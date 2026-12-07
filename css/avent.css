@@ -1779,3 +1779,28 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 .er-barre .er-chrono { margin: 0; }
 .er-barre .er-compte { font: 700 14px var(--police); color: #0d4a66; }
 .er-barre .c-bouton { height: 36px; }
+
+/* Coffre rond (case 11) : chambre forte aquarelle + porte ronde à charnières */
+.c-coffre.rond { grid-template-columns: minmax(250px, .8fr) 1.25fr; max-width: 980px; gap: 26px; }
+.cf-coffre.cf-rond { width: 100%; max-width: min(560px, 138cqh); aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; perspective: 1400px;
+  background: #2b3350; box-shadow: 0 10px 26px rgba(25, 20, 10, .35); }
+.cfr-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.cfr-porte { position: absolute; aspect-ratio: 1; border-radius: 50%; transform-origin: 1% 50%; transform-style: preserve-3d;
+  transition: transform 1.3s cubic-bezier(.35, .9, .35, 1), opacity .5s 1s;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 244, 214, .35), transparent 38%),
+    radial-gradient(circle at 70% 75%, rgba(20, 24, 45, .35), transparent 45%),
+    radial-gradient(circle, #7d88a6 0 30%, #5d6789 31% 62%, #48517a 63% 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .15), inset 0 0 40px rgba(15, 18, 40, .55), 6px 0 16px rgba(0, 0, 0, .35); }
+.cfr-deco { position: absolute; inset: 0; pointer-events: none; }
+.cfr-deco svg { width: 100%; height: 100%; display: block; }
+.cfr-face { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cf-rond .cf-volant { border-color: #d9b25f; }
+.cf-rond .cf-volant::before, .cf-rond .cf-volant::after { background: #d9b25f; }
+.cf-rond .cf-fleche { background: rgba(255, 248, 230, .9); }
+.cf-coffre.cf-rond.ouvert .cfr-porte { transform: rotateY(-100deg); opacity: 0; }
+.c-coffre.rond.revele { grid-template-columns: 1fr; }
+.c-coffre.rond.revele > .cf-col:first-child { display: none; }
+.c-coffre.rond.revele .cf-coffre.cf-rond { justify-self: center; animation: cfs-grand .7s ease-out both; }
+@keyframes cfs-grand { from { opacity: .4; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (max-width: 700px) { .c-coffre.rond { grid-template-columns: 1fr; } .cf-coffre.cf-rond { width: 100%; } }
