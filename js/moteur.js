@@ -41,6 +41,9 @@
   scene.style.aspectRatio = `${LW} / ${LH}`;   // proportions réelles de l'illustration
   const couches = {};
   ["decor", "lumieres", "sprites", "cases", "effets"].forEach(n => { couches[n] = $(`.couche-${n}`, scene); });
+  // le bandeau du jour (« Joyeuses fêtes »…) se place au-dessus du calendrier, entre Agora et le village
+  const BANDEAU = $("#message-final");
+  if (BANDEAU) { BANDEAU.classList.add("hors-scene"); $(".entete").insertBefore(BANDEAU, $(".barre")); }
   const PL = CFG.decor.plans;
   $("#fond").src = PL ? PL.village : CFG.decor.fond;
   if (PL) { $("#plan-ciel").src = PL.ciel; $("#plan-avant").src = PL.avant; }
@@ -484,13 +487,51 @@
   }));
 
   // Traîneau : traverse occasionnellement le ciel, de droite à gauche
-  const Tr = A.traineau, iTr = sprite(Tr.sprite, Tr.l, Tr.h, "traineau");
+  /** Attelage animé : rennes au galop (poses décalées), rênes redessinées à chaque image, traîneau qui tangue. */
+  function creerAttelage(c, l, h, classe) {
+    const e = document.createElement("div"); e.className = "sprite attelage " + (classe || "");
+    e.style.width = pctX(l); e.style.height = pctY(h);
+    const TW = c.largeur, TH = c.hauteur, pc = (v, tot) => (v / tot * 100).toFixed(3) + "%";
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${TW * 1000} ${TH * 1000}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "at-renes");
+    const rennes = c.rennes.map(R => {
+      const d = document.createElement("div"); d.className = "at-renne";
+      Object.assign(d.style, { left: pc(R.x, TW), top: pc(R.y, TH), width: pc(R.l, TW), height: pc(R.l / c.renneRatio, TH) });
+      c.poses.forEach((src, k) => { const i = document.createElement("img"); i.src = src; i.alt = ""; i.decoding = "async"; if (!k) i.className = "on"; d.appendChild(i); });
+      d._poses = d.children; d._k = 0; e.appendChild(d);
+      return { R, d, dy: 0, rene: null };
+    });
+    rennes.forEach(r => { r.rene = document.createElementNS(NS, "path"); svg.appendChild(r.rene); });
+    e.appendChild(svg);
+    const T = c.traineau, tr = document.createElement("img"); tr.src = T.src; tr.alt = ""; tr.className = "at-traineau on";
+    Object.assign(tr.style, { left: pc(T.x, TW), top: pc(T.y, TH), width: pc(T.l, TW) });
+    e.appendChild(tr);
+    e._maj = (t) => {
+      const cad = c.cadence || 0.12, k = Math.floor(t / cad), cycle = cad * 4;
+      rennes.forEach(r => {
+        const R = r.R; pose(r.d, k + (R.phase || 0));
+        r.dy = Math.sin((t / cycle + (R.phase || 0) / 4) * 2 * Math.PI) * (c.rebond || 0.012);
+        r.d.style.transform = `translateY(${(r.dy / (R.l / c.renneRatio) * 100).toFixed(2)}%)`;
+      });
+      const dyT = Math.sin(t * 2.4) * 0.008, rot = Math.sin(t * 1.9) * 1.1;
+      tr.style.transform = `translateY(${(dyT * 100).toFixed(2)}%) rotate(${rot.toFixed(2)}deg)`;
+      const [ax, ay] = c.attache, a = [ax * 1000, (ay + dyT) * 1000];
+      rennes.forEach(r => {
+        const R = r.R, b = [(R.x + R.harnais[0] * R.l) * 1000, (R.y + R.harnais[1] * R.l / c.renneRatio + r.dy) * 1000];
+        r.rene.setAttribute("d", `M${a[0].toFixed(0)} ${a[1].toFixed(0)} Q${((a[0] + b[0]) / 2).toFixed(0)} ${(Math.max(a[1], b[1]) + 45).toFixed(0)} ${b[0].toFixed(0)} ${b[1].toFixed(0)}`);
+      });
+    };
+    couches.sprites.appendChild(e);
+    return e;
+  }
+  const Tr = A.traineau, iTr = Tr.attelage ? creerAttelage(Tr.attelage, Tr.l, Tr.h, "traineau") : sprite(Tr.sprite, Tr.l, Tr.h, "traineau");
+  couches.effets.appendChild(iTr);   // dans le ciel, toujours devant les maisons et les fenêtres des cases
   const poussiere = div("poussiere", couches.effets);
   function lancerTraineau() { trTrav = traversee(Tr.duree, Tr.pauseMin, Tr.pauseMax, tempsActif + 0.5, dessinerTraineau); }
   function dessinerTraineau(u) {
     if (u === null) { iTr.style.opacity = 0; poussiere.style.opacity = 0; return; }
     const x = LW + Tr.l - u * (LW + Tr.l * 2), y = Tr.y + 40 + Math.sin(u * Math.PI) * -50 + Math.sin(u * 30) * 4;
-    pose(iTr, Math.floor(tempsActif / (Tr.cadence || 0.14)));
+    if (iTr._maj) iTr._maj(tempsActif); else pose(iTr, Math.floor(tempsActif / (Tr.cadence || 0.14)));
     poser(iTr, x, y, Tr.l, Tr.h, 0.85, 1, Math.sin(u * 30) * 1.2);
     iTr.style.zIndex = 5;
     placer(poussiere, x + Tr.l * 0.38, y - Tr.h * 0.45); poussiere.style.opacity = 1;
@@ -736,7 +777,8 @@
     const racine = document.documentElement, ecran = racine.clientWidth;
     const marge = ecran >= 900 ? Math.round(Math.min(18, Math.max(10, ecran * 0.012))) : 0;
     racine.style.setProperty("--marge", marge + "px");
-    const agora = ($(".bandeau-agora") && !$(".bandeau-agora").hidden) ? $(".bandeau-agora").offsetHeight : 0;
+    const agora = (($(".bandeau-agora") && !$(".bandeau-agora").hidden) ? $(".bandeau-agora").offsetHeight : 0)
+      + (BANDEAU && !BANDEAU.hidden ? BANDEAU.offsetHeight + 10 + Math.max(0, 14 - marge) : 0);   // + bandeau du jour, au-dessus du calendrier
     const barre = $(".barre").offsetHeight;
     const dispo = Math.max(320, innerHeight - agora - barre - 2 * marge);
     const w = ecran - 2 * marge;
@@ -779,8 +821,8 @@
     // l'étoile (case 24) : à la première ouverture, l'animation finale se joue d'abord, la carte s'ouvre ensuite
     const grandFinal = premiere && c.ouverture.type === "etoile" && !etat.pause;
     if (!grandFinal) rapprocher(c, true);
-    const t = etat.pause ? [0, 0] : grandFinal ? [200, 6200] : [premiere ? 750 : 300, premiere ? 3700 : 1900];   // on profite de l'animation avant la carte
-    if (grandFinal) setTimeout(finale, 450);
+    const t = etat.pause ? [0, 0] : grandFinal ? [200, 0] : [premiere ? 750 : 300, premiere ? 3700 : 1900];   // on profite de l'animation avant la carte
+    if (grandFinal) { deverrouillerFilm(); setTimeout(() => finale(() => afficher(c)), 450); }   // la carte s'ouvre à la fin de la cinématique
     if (premiere) b.classList.add("attente");                // reste fermée pendant le zoom
     // on s'assure que l'habitant est chargé avant d'ouvrir (sinon la porte s'ouvre sur du vide)
     const pret = Promise.all([...b.querySelectorAll(".perso img")].map(i => (i.complete && i.naturalWidth) ? null : (i.decode ? i.decode() : new Promise(r => { i.onload = r; })).catch(() => {})));
@@ -789,7 +831,7 @@
       b.classList.remove("attente"); majCases();
       if (premiere) magie(c);
     });
-    setTimeout(() => afficher(c), t[1]);
+    if (!grandFinal) setTimeout(() => afficher(c), t[1]);
   }
 
   /** Effets d'ouverture : éclat de lumière au sol, paillettes, grelots. */
@@ -850,6 +892,7 @@
 
   function afficher(c) {
     etat.caseActive = c;
+    $(".carte", dialogue).dataset.type = (c.contenu && c.contenu.type) || "";   // thème propre à certaines cartes (grand final)
     // en-tête : pastille de type + case et date (la rubrique ne répète plus le titre)
     const [ico, lib, cls] = window.AventContenus.pastille(c), jour = $("#d-jour");
     jour.replaceChildren();
@@ -1018,44 +1061,464 @@
   btnDemo.addEventListener("click", () => { etat.demo = !etat.demo; if (etat.demo && !curseur.dataset.init) { curseur.value = curseur.max; curseur.dataset.init = 1; } majDemo(); });
   curseur.addEventListener("input", majDemo);
   $("#demo-tout").addEventListener("change", majDemo);
-  $("#demo-raz").addEventListener("click", async () => { await API.reinitialiser(); etat.ouvertes.clear(); majCases(); majBandeau(); notifier("Cases refermées."); });
-  $("#demo-finale").addEventListener("click", finale);
+  $("#demo-raz").addEventListener("click", async () => { await API.reinitialiser(); etat.ouvertes.clear(); majCases(); majBandeau(); if (cadeauxFinal) { cadeauxFinal.forEach(e => e.remove()); cadeauxFinal = null; } if (constellation) { constellation.remove(); constellation = null; } notifier("Cases refermées."); });
+  $("#demo-finale").addEventListener("click", () => finaleEtCarte());
 
-  /* ---------------- Animation finale ---------------- */
-  function finale() {
+  /* ---------------- Grand final : « conte de Noël » ----------------
+     Cinématique de la case 24, au premier clic sur l'étoile (et via « Revoir le final ») :
+     la nuit tombe, la caméra s'avance, le traîneau traverse le ciel en semant de la poussière d'étoiles
+     et lâche les cadeaux au pied du sapin ; puis, une à une (ding, ding, ding…), des étoiles s'allument
+     et dessinent le « A » d'Aliénor. Une étoile filante allume l'étoile du sapin, le Père Noël salue,
+     feu d'artifice. Le « A » reste ensuite, discret, dans le ciel du village. */
+  const FC = Object.assign({
+    legendes: [],           // facultatif : [[début (s), fin (s), "texte"], …]
+    voeux: ["Joyeuses fêtes", "et très belle année 2027 !"],   // écrits en lettres dorées dans le ciel, à la fin de la cinématique
+    // cinématique en vidéo (dessin animé) : partie 1 = la fillette, le sapin, le traîneau ; partie 2 = la pluie de cadeaux.
+    // Les repères sont en secondes dans la partie 1. Si la vidéo ne se lance pas, l'animation en code prend le relais.
+    video: { partie1: "assets/video/final-1.mp4", partie2: "assets/video/final-2.mp4", etoiles: 21.0, message: 25.0, finMessage: 30.2, attenteMax: 7,
+             constellation: { x: 686, y: 190, hauteur: 340 },   // le « A », en grand au milieu du ciel du film
+             voeux: ["Le groupe Aliénor vous souhaite", "de joyeuses fêtes", "et une très belle année 2027 !"],
+             fillette: "assets/personnages/fillette-dos.webp", chien: "assets/personnages/chien-dos.webp" },
+    cadeaux: null,          // facultatif : 4 images détourées, ex. ["assets/objets/cadeau-1.webp", …]
+    // le « A » en étoiles : contours en unités de hauteur (0 = haut, 1 = bas), dessinés dans l'ordre
+    // (tracé d'après le « A » du logo Aliénor Ingénierie, au-dessus de l'étoile du sapin)
+    constellation: { x: 810, y: 80, hauteur: 155, contours: [
+      [[0, 1], [.076, .735], [.155, .469], [.223, .637], [.522, .637], [.416, .318], [.31, 0], [.55, 0], [.662, .333], [.773, .667], [.885, 1], [.66, 1], [.588, .815], [.291, .815], [.357, 1], [0, 1]]
+    ] }
+  }, (CFG.animations && CFG.animations.finaleConte) || {});
+
+  /* --- Cadeaux au pied du sapin --- */
+  const CADEAUX_FINAL = [[-124, 4, "#c0392b", "#f2c14e", "pois"], [-70, 16, "#1f7a45", "#f8f1e0", "rayures"], [-14, 20, "#2c4f8a", "#f2c14e", "etoiles"], [44, 12, "#e3a83c", "#c0392b", "pois"]];
+  let cadeauxFinal = null, idCadeau = 0;
+  function cadeauSVG(boite, ruban, motif) {
+    const id = "cg" + (++idCadeau);
+    const motifs = {
+      pois: `<g fill="#fff" opacity=".28"><circle cx="10" cy="28" r="1.6"/><circle cx="16" cy="38" r="1.6"/><circle cx="33" cy="27" r="1.6"/><circle cx="38" cy="39" r="1.6"/><circle cx="11" cy="42" r="1.4"/><circle cx="35" cy="33" r="1.3"/></g>`,
+      rayures: `<g stroke="#fff" stroke-width="2.2" opacity=".22"><path d="M5 30 L16 21 M5 40 L20 27 M10 46 L20 37 M28 46 L43 33 M28 36 L43 23 M34 46 L43 39"/></g>`,
+      etoiles: `<g fill="#f8e7a8" opacity=".55"><path d="M11 29 l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z"/><path d="M35 37 l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z"/><path d="M14 40 l.7 1.5 1.6.1-1.2 1 .4 1.6-1.5-.9-1.5.9.4-1.6-1.2-1 1.6-.1z"/></g>`
+    };
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs>` +
+      `<linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="${boite}"/><stop offset=".7" stop-color="${boite}"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>` +
+      `<linearGradient id="${id}r" x1="0" x2="1"><stop offset="0" stop-color="${ruban}"/><stop offset="1" stop-color="${ruban}" stop-opacity=".75"/></linearGradient></defs>` +
+      `<rect x="5" y="20" width="38" height="26" rx="2.5" fill="url(#${id}b)"/>` +
+      (motifs[motif] || "") +
+      `<rect x="5" y="38" width="38" height="8" rx="2" fill="#000" opacity=".12"/>` +
+      `<rect x="3" y="14" width="42" height="9" rx="2.5" fill="${boite}"/><rect x="3" y="14" width="42" height="9" rx="2.5" fill="url(#${id}b)" opacity=".6"/>` +
+      `<rect x="3" y="21" width="42" height="2" fill="#000" opacity=".18"/>` +
+      `<rect x="21" y="14" width="6" height="32" fill="url(#${id}r)"/><rect x="5" y="29" width="38" height="5" fill="url(#${id}r)" opacity=".95"/>` +
+      `<path d="M24 14 C17 2 7 5 11 12 C13 15 19 15 24 14 Z" fill="${ruban}"/><path d="M24 14 C31 2 41 5 37 12 C35 15 29 15 24 14 Z" fill="${ruban}"/>` +
+      `<path d="M23 13 C18 7 13 8 14 11 C15 13 19 13 23 13 Z" fill="#000" opacity=".2"/><path d="M25 13 C30 7 35 8 34 11 C33 13 29 13 25 13 Z" fill="#000" opacity=".2"/>` +
+      `<path d="M23 15 L17 23 L20 22.5 L21 25 L24 15 Z M25 15 L31 23 L28 22.5 L27 25 L24 15 Z" fill="${ruban}" opacity=".9"/>` +
+      `<ellipse cx="24" cy="14" rx="3.4" ry="2.8" fill="${ruban}"/><ellipse cx="23" cy="13" rx="1.4" ry=".9" fill="#fff" opacity=".5"/>` +
+      `<path d="M6 16 H20" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><path d="M7 24 V37" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".25"/></svg>`;
+  }
+  function poserCadeauxFinal(depuis) {
+    if (cadeauxFinal) cadeauxFinal.forEach(e => e.remove());
+    const base = S.base + 8;
+    cadeauxFinal = CADEAUX_FINAL.map(([dx, dy, boite, ruban, motif], k) => {
+      const l = 32 + (k % 2) * 6, x = S.sommet[0] + dx, y = base + dy;
+      const e = placer(div("cadeau-final", couches.sprites), x - l / 2, y - l, l, l);
+      if (FC.cadeaux && FC.cadeaux[k]) { const i = document.createElement("img"); i.src = FC.cadeaux[k]; i.alt = ""; e.appendChild(i); }
+      else e.innerHTML = cadeauSVG(boite, ruban, motif);
+      e.style.zIndex = Math.round(y);
+      if (depuis) {   // tombe depuis le traîneau
+        const [sx, sy] = depuis(k);
+        e.style.transform = `translate(${((sx - x) / l * 100).toFixed(0)}%, ${((sy - y) / l * 100).toFixed(0)}%) scale(.6) rotate(${k % 2 ? 25 : -20}deg)`;
+        e.style.opacity = "0";
+        setTimeout(() => { e.classList.add("tombe"); e.style.transform = ""; e.style.opacity = ""; }, 60 + k * 200);
+        setTimeout(() => emettre(x, y, 8, { vx: [-60, 60], vy: [-80, -20], vie: [0.4, 0.8], r: [1.2, 2.6], dispersion: 10, gravite: 260 }), 1000 + k * 200);
+      }
+      return e;
+    });
+  }
+
+  /* --- La constellation : une étoile par sommet, reliées dans l'ordre du tracé --- */
+  let constellation = null, etoilesCst = [];
+  function construireConstellation(instant, parent, cadre) {
+    if (constellation) constellation.remove();
+    const NS = "http://www.w3.org/2000/svg", C = Object.assign({}, FC.constellation, cadre || {}), H = C.hauteur, PAS = 0.2;
+    let graine = 7; const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;   // toujours la même constellation
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${LW} ${LH}`); svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("class", "constellation" + (instant ? " souvenir" : "")); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = `<defs><filter id="cst-halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+    const gT = document.createElementNS(NS, "g"), gE = document.createElementNS(NS, "g");
+    gT.setAttribute("class", "cst-traits"); gE.setAttribute("class", "cst-etoiles"); gE.setAttribute("filter", "url(#cst-halo)");
+    svg.append(gT, gE);
+    const vus = new Map(); let temps = 0; etoilesCst = [];
+    const pt = ([u, v]) => {
+      const cle = u + "," + v;
+      if (vus.has(cle)) return vus.get(cle);
+      const p = [C.x + u * H + (alea() - .5) * H * .03, C.y + v * H + (alea() - .5) * H * .03];
+      vus.set(cle, p);
+      const r = 2.2 + alea() * 1.4, s = r * 3.4, [px, py] = p, d = instant ? -alea() * 3 : temps;
+      const e = document.createElementNS(NS, "path");   // étoile à 4 branches
+      e.setAttribute("d", `M${px} ${py - s}L${px + s * .2} ${py - s * .2}L${px + s} ${py}L${px + s * .2} ${py + s * .2}L${px} ${py + s}L${px - s * .2} ${py + s * .2}L${px - s} ${py}L${px - s * .2} ${py - s * .2}Z`);
+      e.setAttribute("class", "cst-etoile");
+      e.style.setProperty("--d", d.toFixed(2) + "s"); e.style.setProperty("--s", (1.6 + alea() * 2.4).toFixed(2) + "s");
+      gE.appendChild(e);
+      etoilesCst.push({ x: px, y: py, e, d: temps });
+      temps += PAS;
+      return p;
+    };
+    C.contours.forEach(contour => {
+      for (let k = 0; k < contour.length - 1; k++) {
+        const a = pt(contour[k]), b = pt(contour[k + 1]);
+        const l = document.createElementNS(NS, "line");
+        l.setAttribute("x1", a[0].toFixed(1)); l.setAttribute("y1", a[1].toFixed(1)); l.setAttribute("x2", b[0].toFixed(1)); l.setAttribute("y2", b[1].toFixed(1));
+        l.setAttribute("pathLength", "1"); l.setAttribute("class", "cst-trait");
+        l.style.setProperty("--d", (instant ? 0 : Math.max(0, temps - PAS)).toFixed(2) + "s");   // le trait part de l'étoile précédente
+        gT.appendChild(l);
+      }
+    });
+    if (parent) parent.appendChild(svg); else scene.insertBefore(svg, couches.sprites);
+    constellation = svg;
+    return temps;   // durée du tracé
+  }
+  function effacerConstellation() {
+    const c = constellation; if (!c) return;
+    constellation = null; c.classList.add("efface"); setTimeout(() => c.remove(), 2600);
+  }
+  /** « Ding » de célesta : la note monte d'une étoile à l'autre (gamme pentatonique). */
+  const NOTES = [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136, 3520];
+  function ding(k, fort) {
+    if (!etat.son) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime + 0.01, f = NOTES[k % NOTES.length] * (k >= NOTES.length ? 2 : 1) / (fort ? 2 : 1);
+      [[1, .5, 1.4], [3, .08, .5], [4.2, .04, .3]].forEach(([m, v, duree]) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = "sine"; o.frequency.value = f * m;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * (fort ? 0.16 : 0.1), t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree * (fort ? 2 : 1));
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + duree * 2 + 0.1);
+      });
+    } catch (e) { /* audio indisponible */ }
+  }
+
+  /* --- La cinématique --- */
+  let spectacle = null;   // { passer() } pendant la cinématique
+  function finale(apres) {
+    const suite = typeof apres === "function" ? apres : () => {};
+    if (spectacle) spectacle.passer();
+    if (FC.video && FC.video.partie1 && !etat.pause && !reduit.matches) return finaleVideo(suite);
+    return finaleCode(suite);
+  }
+
+  /** Pluie de cadeaux sur tout le village (n paquets, à partir de « debut » secondes). */
+  function pluieDeCadeaux(T, anims, debut, n) {
+    const COULEURS = [["#c0392b", "#f2c14e"], ["#1f7a45", "#f8f1e0"], ["#2c4f8a", "#f2c14e"], ["#e3a83c", "#c0392b"], ["#8e2b3a", "#f8f1e0"], ["#f3e6cf", "#c0392b"]];
+    const MOTIFS = ["pois", "rayures", "etoiles", ""];
+    for (let k = 0; k < n; k++) T(() => {
+      const l = hasard(34, 62), x = hasard(30, LW - 30), [boite, ruban] = COULEURS[k % COULEURS.length];
+      const e = placer(div("cadeau-pluie", couches.effets), x - l / 2, -l * 1.2, l, l);
+      e.innerHTML = cadeauSVG(boite, ruban, MOTIFS[k % MOTIFS.length]);
+      const r0 = hasard(-40, 40), r1 = r0 + hasard(-160, 160), fin = hasard(LH * 0.62, LH * 0.9), dx = hasard(-60, 60);
+      const a = e.animate([
+        { top: pctY(-l * 1.2), left: pctX(x - l / 2), transform: `rotate(${r0}deg)`, opacity: 1 },
+        { top: pctY(fin - l), left: pctX(x - l / 2 + dx), transform: `rotate(${r1}deg)`, opacity: 1, offset: .85 },
+        { top: pctY(fin - l * 0.8), left: pctX(x - l / 2 + dx), transform: `rotate(${r1}deg) scale(.8)`, opacity: 0 }
+      ], { duration: hasard(2400, 3600), easing: "cubic-bezier(.4, 0, .8, .6)", fill: "forwards" });
+      anims.push(a); a.onfinish = () => e.remove();
+    }, debut + k * 0.06 + hasard(0, 0.15));
+  }
+
+  /* --- Cinématique en vidéo : le dessin animé, puis le A, le message, la pluie de cadeaux et le retour au village (en code) --- */
+  let filmsPrecharges = null;
+  /** MP4 (H.264) si le navigateur le lit, sinon WebM (VP9). */
+  const sourceFilm = (src) => {
+    const t = document.createElement("video");
+    return (t.canPlayType && t.canPlayType('video/mp4; codecs="avc1.640028"')) ? src : src.replace(/\.mp4$/, ".webm");
+  };
+  /** Lecteur vidéo « intégré » : muet, lu dans la page (jamais en plein écran natif), sans commandes. */
+  function creerVideo(src) {
+    const v = document.createElement("video");
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = "auto"; v.controls = false;
+    ["muted", "playsinline", "webkit-playsinline", "disablepictureinpicture", "disableremoteplayback"].forEach(a => v.setAttribute(a, ""));
+    v.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
+    v.src = sourceFilm(src); v.load();
+    return v;
+  }
+  function prechargerFilm() {
+    const V = FC.video; if (!V || filmsPrecharges) return;
+    filmsPrecharges = [V.partie1, V.partie2].map(creerVideo);
+  }
+  /** Au clic (geste de l'utilisateur), on « déverrouille » la lecture : indispensable sur iPhone et certains Android. */
+  function deverrouillerFilm() {
+    if (!FC.video || etat.pause || reduit.matches) return;
+    prechargerFilm();
+    filmsPrecharges.forEach(v => { try { const p = v.play(); if (p && p.then) p.then(() => { if (!v._enFilm) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) { } });
+  }
+  function finaleVideo(suite) {
+    const V = FC.video, C = FC.constellation;
+    const minuteurs = [], T = (fn, s) => minuteurs.push(setTimeout(fn, s * 1000)), anims = [];
+    let fini = false, boucle = 0, village = false;
+    const libere = !etat.occupe; etat.occupe = true;
+    if (cadeauxFinal) { cadeauxFinal.forEach(e => e.remove()); cadeauxFinal = null; }
+    document.body.classList.add("en-cinema");
+    scene.classList.add("finale", "cinema", "cinema-video");
+    scene.style.setProperty("--duree-finale", "60s");
+    trTrav = () => dessinerTraineau(null);
+    const cine = div("cine film-mode", scene);
+    // sur téléphone (village défilant ou écran étroit), le film s'affiche en entier, centré sur fond noir
+    const mobile = vue.classList.contains("defilante") || innerWidth < 700;
+    if (mobile) { cine.classList.add("plein"); document.body.appendChild(cine); }
+    const cadre = document.createElement("div"); cadre.className = "cine-cadre"; cine.appendChild(cadre);
+    const [v1, v2] = filmsPrecharges || [creerVideo(V.partie1), creerVideo(V.partie2)];
+    filmsPrecharges = null;
+    [v1, v2].forEach((v, i) => {
+      v._enFilm = true; v.className = "cine-film" + (i ? " cine-film-2" : "");
+      v.setAttribute("aria-hidden", "true"); cadre.appendChild(v);
+    });
+    cine.insertAdjacentHTML("beforeend", `<div class="cine-bande haut"></div><div class="cine-bande bas"></div><button type="button" class="cine-passer">Passer ⏭</button>`);
+    requestAnimationFrame(() => requestAnimationFrame(() => cine.classList.add("ouvert")));
+    // repli : si le film ne démarre pas (réseau, navigateur), l'animation en code prend le relais
+    let demarre = false;
+    const repli = () => { if (demarre || fini) return; fini = true; spectacle = null; nettoyer(); if (libere) etat.occupe = false; finaleCode(suite); };
+    const secours = setTimeout(repli, (V.attenteMax || 7) * 1000);
+    v1.addEventListener("playing", () => { demarre = true; clearTimeout(secours); v1.classList.add("visible"); }, { once: true });
+    v1.addEventListener("error", repli, { once: true });
+    const p = v1.play(); if (p && p.catch) p.catch(() => { setTimeout(() => { if (!demarre && v1.paused) repli(); }, 1500); });
+    // repères dans la partie 1
+    const fait = {};
+    const repere = (cle, t, fn) => { if (!fait[cle] && v1.currentTime >= t) { fait[cle] = true; fn(); } };
+    let voeux = null;
+    function suivre() {
+      if (fini) return;
+      if (demarre && !v1.paused || v1.ended) {
+        repere("A", V.etoiles, () => {
+          const duree = construireConstellation(false, cadre, V.constellation);
+          requestAnimationFrame(() => constellation && constellation.classList.add("allume"));
+          etoilesCst.forEach((s, k) => T(() => ding(k), s.d + 0.1));
+          T(() => { if (constellation) constellation.classList.add("complete"); ding(0, true); ding(4, true); }, duree + 0.35);
+        });
+        repere("M", V.message, () => effacerConstellation());
+        repere("M2", V.message + 1.1, () => {
+          voeux = document.createElement("div"); voeux.className = "cine-voeux trois"; voeux.setAttribute("aria-live", "polite");
+          let n = 0;
+          (V.voeux || FC.voeux).forEach((ligne) => {
+            const pl = document.createElement("p"); pl.className = "cv-ligne";
+            [...ligne].forEach(ch => { const sp = document.createElement("span"); sp.textContent = ch; sp.style.animationDelay = (n++ * 0.04).toFixed(3) + "s"; pl.appendChild(sp); });
+            voeux.appendChild(pl);
+          });
+          cadre.appendChild(voeux);
+          if (etat.son) grelots();
+        });
+        repere("F", V.finMessage, () => voeux && voeux.classList.add("part"));
+        if (v1.duration && v1.currentTime >= v1.duration - 0.85) repere("P2", 0, () => {
+          v2.currentTime = 0; const q = v2.play(); if (q && q.catch) q.catch(() => allerAuVillage());
+          v2.classList.add("visible"); setTimeout(() => v1.classList.remove("visible"), 900);
+        });
+        if (fait.P2 && !village && (v2.ended || (v2.duration && v2.currentTime >= v2.duration - 0.8))) allerAuVillage();
+      }
+      boucle = requestAnimationFrame(suivre);
+    }
+    boucle = requestAnimationFrame(suivre);
+    // fin : on revient au vrai village (de nuit, caméra serrée sur le sapin), il pleut des cadeaux, la caméra recule
+    let fille = null, chien = null;
+    function allerAuVillage() {
+      if (village || fini) return; village = true;
+      if (mobile && vue.classList.contains("defilante")) vue.scrollTo({ left: scene.offsetWidth * (S.sommet[0] / LW) - vue.clientWidth / 2 });
+      scene.style.setProperty("--duree-finale", "7.5s"); scene.classList.remove("cinema"); void scene.offsetWidth; scene.classList.add("cinema");
+      const ox = S.sommet[0] / LW * 100, oy = (S.base - 60) / LH * 100;
+      if (monde.animate && !vue.classList.contains("defilante")) {
+        monde.style.transformOrigin = `${ox}% ${oy}%`; cine.style.transformOrigin = `${ox}% ${oy}%`;
+        const cles = [{ offset: 0, s: 2.3 }, { offset: .2, s: 2.3 }, { offset: 1, s: 1 }], opts = { duration: 6200, easing: "linear", fill: "forwards" };
+        anims.push(monde.animate(cles.map(k => ({ offset: k.offset, transform: `scale(${k.s})`, easing: "ease-in-out" })), opts));
+        anims.push(cine.animate(cles.map(k => ({ offset: k.offset, transform: `scale(${1 / k.s})`, easing: "ease-in-out" })), opts));
+      }
+      if (V.fillette) { fille = placer(div("fn-fille", couches.sprites), S.sommet[0] - 44, S.base + 8, 20, 52); fille.style.backgroundImage = `url(${V.fillette})`; fille.style.zIndex = S.base + 60; }
+      if (V.chien) { chien = placer(div("fn-fille", couches.sprites), S.sommet[0] - 20, S.base + 30, 21, 30); chien.style.backgroundImage = `url(${V.chien})`; chien.style.zIndex = S.base + 60; }
+      cine.classList.add("au-village");   // le film s'efface sur le village
+      pluieDeCadeaux(T, anims, 0.2, 40);
+      T(() => poserCadeauxFinal((k) => [S.sommet[0] - 120 + k * 70, -60]), 0.6);
+      T(() => cine.classList.remove("ouvert"), 5.4);
+      T(() => terminer(false), 6.8);
+    }
+    function nettoyer() {
+      cancelAnimationFrame(boucle); clearTimeout(secours);
+      minuteurs.forEach(clearTimeout); anims.forEach(a => { try { a.cancel(); } catch (e) { } });
+      [v1, v2].forEach(v => { try { v.pause(); } catch (e) { } });
+      effacerConstellation();
+      cine.remove();
+      [fille, chien].forEach(e => e && e.remove());
+      couches.effets.querySelectorAll(".cadeau-pluie, .feu, .filante").forEach(e => e.remove());
+      scene.classList.remove("finale", "cinema", "cinema-video"); scene.style.removeProperty("--duree-finale");
+      document.body.classList.remove("en-cinema");
+      monde.style.transform = "";
+    }
+    function terminer(saute) {
+      if (fini) return; fini = true; spectacle = null;
+      nettoyer();
+      if (saute || !cadeauxFinal) poserCadeauxFinal(null);
+      trTrav = traversee(Tr.duree, Tr.pauseMin, Tr.pauseMax, tempsActif + hasard(Tr.pauseMin, Tr.pauseMax), dessinerTraineau);
+      if (libere) etat.occupe = false;
+      majBandeau();
+      setTimeout(suite, saute ? 250 : 400);
+    }
+    cine.querySelector(".cine-passer").addEventListener("click", (e) => { e.stopPropagation(); terminer(true); });
+    spectacle = { passer: () => terminer(true) };
+  }
+
+  /* --- La cinématique en code (secours, ou si la vidéo est désactivée) --- */
+  function finaleCode(apres) {
+    const suite = typeof apres === "function" ? apres : () => {};
+    if (spectacle) spectacle.passer();
     if (etat.son) { grelots(); setTimeout(grelots, 700); }
-    if (etat.pause) { notifier("Joyeuses fêtes et belle année 2027 !"); return; }
-    scene.classList.add("finale");
-    lancerTraineau();
-    // deux salves d'étincelles depuis l'étoile du sapin
-    const salve = (n, retard) => setTimeout(() => {
+    if (etat.pause || reduit.matches) {   // version immobile : tout apparaît d'un coup
+      construireConstellation(true); poserCadeauxFinal(null);
+      etoileSapin.classList.add("embrase"); setTimeout(() => { etoileSapin.classList.remove("embrase"); effacerConstellation(); }, 2500);
+      notifier("Joyeux Noël à toutes et à tous !");
+      setTimeout(suite, 900); return;
+    }
+    const minuteurs = [], T = (fn, s) => minuteurs.push(setTimeout(fn, s * 1000));
+    const anims = [];
+    let fini = false;
+    const libere = !etat.occupe; etat.occupe = true;   // luge et chien s'effacent
+    if (cadeauxFinal) { cadeauxFinal.forEach(e => e.remove()); cadeauxFinal = null; }   // les cadeaux du sapin n'existent qu'après la cinématique
+    document.body.classList.add("en-cinema");
+    scene.classList.add("finale", "cinema");
+    const C = FC.constellation;
+    // bandes noires (et légendes facultatives)
+    const cine = div("cine", scene);
+    cine.innerHTML = `<div class="cine-bande haut"></div><div class="cine-bande bas"><p class="cine-legende" aria-live="polite"></p></div>` +
+      `<button type="button" class="cine-passer">Passer ⏭</button>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => cine.classList.add("ouvert")));
+    const legende = cine.querySelector(".cine-legende");
+    (FC.legendes || []).forEach(([de, a, texte, style]) => {
+      T(() => { legende.textContent = texte; legende.className = "cine-legende visible" + (style ? " " + style : ""); }, de);
+      T(() => legende.classList.remove("visible"), a);
+    });
+    // durée totale (traîneau lent, tracé du « A », goutte de lumière, feu d'artifice)
+    const nbEtoilesA = new Set(C.contours.flat().map(p => p.join())).size, LF = A.traineauFinal ? A.traineauFinal.l : Tr.l * 1.25, DUREE = 0.6 + ((LW + LF * 1.02 - (C.x + C.hauteur * 0.44)) / (LW + LF * 1.2)) * 8.5 + nbEtoilesA * 0.2 + 0.8 + 8.8;
+    scene.style.setProperty("--duree-finale", DUREE.toFixed(1) + "s");
+    // la caméra s'avance doucement (les bandes restent fixes : contre-zoom) ; sur mobile, on cadre entre le sapin et le « A »
+    const cadreX = (S.sommet[0] + C.x + C.hauteur * 0.5) / 2;
+    if (vue.classList.contains("defilante")) vue.scrollTo({ left: scene.offsetWidth * (cadreX / LW) - vue.clientWidth / 2, behavior: "smooth" });
+    else if (monde.animate) {
+      const ox = cadreX / LW * 100, oy = (C.y - 10) / LH * 100, Z = 1.09;
+      monde.style.transformOrigin = `${ox}% ${oy}%`; cine.style.transformOrigin = `${ox}% ${oy}%`;
+      const cles = [{ offset: 0, s: 1 }, { offset: .15, s: 1.02 }, { offset: .55, s: Z }, { offset: .85, s: Z }, { offset: 1, s: 1 }];
+      const opts = { duration: DUREE * 1000, easing: "linear", fill: "none" };
+      anims.push(monde.animate(cles.map(k => ({ offset: k.offset, transform: `scale(${k.s})`, easing: "ease-in-out" })), opts));
+      anims.push(cine.animate(cles.map(k => ({ offset: k.offset, transform: `scale(${1 / k.s})`, easing: "ease-in-out" })), opts));
+    }
+    // la constellation est prête, invisible ; le traîneau va la semer
+    const dureeTrace = construireConstellation(false);
+    // le traîneau habituel se met de côté pendant le spectacle
+    trTrav = () => dessinerTraineau(null);
+    // le traîneau traverse le ciel (en passant dans le « A »), sème la poussière d'étoiles et lâche les cadeaux au-dessus du sapin
+    const TF = A.traineauFinal, L = TF ? TF.l : Tr.l * 1.25, Hh = TF ? TF.h : L * Tr.h / Tr.l, D = 8.5, t0 = tempsActif + 0.6;
+    const grand = TF && TF.attelage ? creerAttelage(TF.attelage, L, Hh, "traineau traineau-ciel") : sprite(Tr.sprite, L, Hh, "traineau traineau-ciel"); grand.style.opacity = 0;
+    couches.effets.appendChild(grand);   // devant les fenêtres des cases
+    let lache = false;
+    const animGrand = (t) => {
+      const u = (t - t0) / D;
+      if (u < 0 || u > 1) { grand.style.opacity = 0; return; }
+      const x = LW + L * 0.6 - u * (LW + L * 1.2), y = C.y + C.hauteur * 0.5 + 95 + 40 * Math.sin(u * Math.PI) - 40 * u;
+      if (grand._maj) grand._maj(t); else pose(grand, Math.floor(t / (Tr.cadence || 0.14)));
+      poser(grand, x, y, L, Hh, 1, 1, Math.sin(u * 26) * 1.2 + (u - 0.5) * 6);
+      grand.style.zIndex = 1400;
+      const xArr = x + L * 0.42, yArr = y - Hh * 0.4;
+      emettre(xArr, yArr, 3, { vx: [10, 70], vy: [-25, 35], vie: [0.6, 1.3], r: [1.1, 2.8], dispersion: 12, gravite: 25, couleur: Math.random() < .5 ? "#ffd36b" : "#fff6d8", eclat: Math.random() < .4 });
+      etoilesCst.forEach(s => { if (!s.seme && xArr < s.x) { s.seme = true; s.e.classList.add("seme"); } });   // la poussière effleure les étoiles
+      const xSoute = x + L * 0.3;
+      if (!lache && xSoute < S.sommet[0] + 90) { lache = true; poserCadeauxFinal((k) => [xSoute + 10 - k * 14, y - Hh * 0.55 + k * 6]); }
+    };
+    animateurs.push(animGrand);
+    // puis, une à une, les étoiles s'allument (ding !) et dessinent le « A »
+    // (les dings commencent quand la poussière du traîneau atteint le milieu du « A »)
+    const xMilieuA = C.x + C.hauteur * 0.44, uA = (LW + L * 0.6 + L * 0.42 - xMilieuA) / (LW + L * 1.2), tA = 0.6 + uA * D;
+    T(() => constellation && constellation.classList.add("allume"), tA);
+    etoilesCst.forEach((s, k) => T(() => ding(k), tA + s.d + 0.1));
+    T(() => { if (constellation) constellation.classList.add("complete"); ding(0, true); ding(4, true); }, tA + dureeTrace + 0.35);
+    // une goutte de lumière tombe du « A » et allume l'étoile du sapin
+    const tF = tA + dureeTrace + 0.8;
+    T(() => {
+      const x1 = C.x + C.hauteur * 0.44, y1 = C.y + C.hauteur * 0.86, x2 = S.sommet[0], y2 = S.sommet[1] - 12;   // du bas du « A » à l'étoile
+      const f = div("filante", couches.effets), lg = 60;
+      f.style.width = pctX(lg); f.style.transform = `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)`;
+      const de = { left: pctX(x1 - lg), top: pctY(y1) }, a = { left: pctX(x2 - lg), top: pctY(y2) };
+      Object.assign(f.style, de);
+      anims.push(f.animate([Object.assign({ opacity: 0 }, de), Object.assign({ opacity: 1, offset: .25 }, de), Object.assign({ opacity: 1 }, a)], { duration: 650, easing: "ease-in", fill: "forwards" }));
+      T(() => {
+        f.remove(); etoileSapin.classList.add("embrase");
+        emettre(x2, y2, 40, { vx: [-160, 160], vy: [-170, 60], vie: [0.5, 1.2], r: [1.2, 3.2], dispersion: 6, gravite: 120, couleur: "#ffe08a", eclat: true });
+        if (etat.son) grelots();
+      }, 0.65);
+    }, tF);
+    // feu d'artifice
+    const salve = (n, retard, cx, cy) => T(() => {
       const f = div("feu", couches.effets);
       for (let i = 0; i < n; i++) {
         const p = document.createElement("i"), a = Math.random() * 6.283, d = hasard(40, 240);
         p.style.setProperty("--dx", Math.cos(a) * d + "px"); p.style.setProperty("--dy", Math.sin(a) * d * 0.8 + "px");
-        p.style.setProperty("--c", ["#ffd166", "#ffffff", "#008BBA", "#ff6b6b"][i % 4]);
-        p.style.animationDelay = hasard(0, 0.5).toFixed(2) + "s"; f.appendChild(p);
+        p.style.setProperty("--c", ["#ffd166", "#ffffff", "#ffe9a8", "#ff6b6b"][i % 4]);
+        p.style.animationDelay = hasard(0, 0.4).toFixed(2) + "s"; f.appendChild(p);
       }
-      placer(f, S.sommet[0], S.sommet[1]);
-      setTimeout(() => f.remove(), 3200);
+      placer(f, cx, cy);
+      T(() => f.remove(), 3.2);
     }, retard);
-    salve(70, 0); salve(50, 1500);
-    // le Père Noël surgit à côté du grand sapin et fait un clin d'œil
-    const F = CFG.animations.pereNoelFinal;
-    let pn = null;
-    if (F) {
-      pn = placer(div("pn-final", couches.sprites), F.x - F.l / 2, F.y - F.h, F.l, F.h);
-      pn.style.zIndex = Math.round(F.y);
-      F.images.forEach((src, k) => { const i = document.createElement("img"); i.src = src; i.alt = ""; if (k) i.className = "clin"; pn.appendChild(i); });
-      requestAnimationFrame(() => requestAnimationFrame(() => pn.classList.add("visible")));
-    }
-    // pas de message au clic : le bandeau « Joyeuses fêtes » s'affiche selon la date (le 24 décembre)
-    setTimeout(() => {
-      scene.classList.remove("finale");
+    salve(70, tF + 0.9, S.sommet[0], S.sommet[1]); salve(45, tF + 1.5, S.sommet[0] - 320, 170); salve(45, tF + 2.1, S.sommet[0] + 330, 160);
+    // et une pluie de cadeaux sur tout le village
+    const COULEURS = [["#c0392b", "#f2c14e"], ["#1f7a45", "#f8f1e0"], ["#2c4f8a", "#f2c14e"], ["#e3a83c", "#c0392b"], ["#8e2b3a", "#f8f1e0"], ["#f3e6cf", "#c0392b"]];
+    const MOTIFS = ["pois", "rayures", "etoiles", ""];
+    for (let k = 0; k < 44; k++) T(() => {
+      const l = hasard(34, 62), x = hasard(30, LW - 30), [boite, ruban] = COULEURS[k % COULEURS.length];
+      const e = placer(div("cadeau-pluie", couches.effets), x - l / 2, -l * 1.2, l, l);
+      e.innerHTML = cadeauSVG(boite, ruban, MOTIFS[k % MOTIFS.length]);
+      const r0 = hasard(-40, 40), r1 = r0 + hasard(-160, 160), fin = hasard(LH * 0.62, LH * 0.9), dx = hasard(-60, 60);
+      const a = e.animate([
+        { top: pctY(-l * 1.2), left: pctX(x - l / 2), transform: `rotate(${r0}deg)`, opacity: 1 },
+        { top: pctY(fin - l), left: pctX(x - l / 2 + dx), transform: `rotate(${r1}deg)`, opacity: 1, offset: .85 },
+        { top: pctY(fin - l * 0.8), left: pctX(x - l / 2 + dx), transform: `rotate(${r1}deg) scale(.8)`, opacity: 0 }
+      ], { duration: hasard(2400, 3600), easing: "cubic-bezier(.4, 0, .8, .6)", fill: "forwards" });
+      anims.push(a); a.onfinish = () => e.remove();
+    }, tF + 1.2 + k * 0.06 + hasard(0, 0.15));
+    // pour finir : le « A » s'efface et les vœux s'écrivent en lettres dorées dans le ciel
+    T(() => {
+      effacerConstellation();
+      const v = document.createElement("div"); v.className = "cine-voeux"; v.setAttribute("aria-live", "polite");
+      let n = 0;
+      (FC.voeux || []).forEach((ligne, i) => {
+        const p = document.createElement("p"); p.className = "cv-ligne" + (i ? " cv-2" : "");
+        [...ligne].forEach(ch => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = (n++ * 0.045).toFixed(3) + "s"; p.appendChild(s); });
+        v.appendChild(p);
+      });
+      cine.appendChild(v);
+      if (etat.son) grelots();
+    }, tF + 4.4);
+    const tFin = tF + 8.8;
+    // fin (ou « Passer »)
+    function terminer(saute) {
+      if (fini) return; fini = true; spectacle = null;
+      minuteurs.forEach(clearTimeout); anims.forEach(a => { try { a.cancel(); } catch (e) { } });
+      const i = animateurs.indexOf(animGrand); if (i >= 0) animateurs.splice(i, 1);
+      grand.remove();
+      couches.effets.querySelectorAll(".filante, .feu, .cadeau-pluie").forEach(e => e.remove());
+      if (saute) poserCadeauxFinal(null);
+      effacerConstellation();   // le « A » s'efface : il ne reste pas dans le ciel
+      cine.classList.remove("ouvert"); setTimeout(() => cine.remove(), 700);
+      scene.classList.remove("finale", "cinema"); document.body.classList.remove("en-cinema");
+      etoileSapin.classList.remove("embrase");
+      trTrav = traversee(Tr.duree, Tr.pauseMin, Tr.pauseMax, tempsActif + hasard(Tr.pauseMin, Tr.pauseMax), dessinerTraineau);
+      if (libere) etat.occupe = false;
       majBandeau();
-      if (pn) { pn.classList.remove("visible"); setTimeout(() => pn.remove(), 900); }
-    }, 7000);
+      setTimeout(suite, saute ? 250 : 500);
+    }
+    cine.querySelector(".cine-passer").addEventListener("click", (e) => { e.stopPropagation(); terminer(true); });
+    T(() => terminer(false), tFin);
+    spectacle = { passer: () => terminer(true) };
   }
+  document.addEventListener("keydown", (e) => { if (spectacle && e.key === "Escape") spectacle.passer(); });
+  /** Rejoue la cinématique, puis ouvre la carte de la case 24 (bouton démo, « Revoir le final »). */
+  function finaleEtCarte() {
+    const c = CASES[CASES.length - 1];
+    focusAvant = BOUTONS.get(c.numero) || focusAvant;
+    etat.occupe = true;
+    finale(() => afficher(c));
+  }
+  document.addEventListener("avent:revoir-final", () => { deverrouillerFilm(); fermer(); setTimeout(finaleEtCarte, 400); });
 
   /* ---------------- Écran d'accueil ----------------
      Affiché à la première visite (mémorisé dans le navigateur), puis via le bouton « Des cadeaux à gagner ! ». */
@@ -1097,13 +1560,17 @@
   }
   function majBandeau() {
     const mf = $("#message-final"); if (!mf || mf.classList.contains("en-cours")) return;
-    const d = reference(), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const b = (CFG.bandeaux || []).find(x => j >= x.du && (!x.au || j <= x.au));
-    if (!b) { mf.hidden = true; return; }
-    remplirBandeau(mf, b.texte, b.sous, b.lien);
-    if (b.flash) { const f = document.createElement("span"); f.className = "flash-badge"; f.textContent = b.flash; mf.prepend(f); }
-    mf.classList.toggle("style-pull", b.style === "pull");
-    mf.classList.add("reste"); mf.hidden = false;
+    const avant = mf.hidden;
+    try { remplir(); } finally { if (mf.hidden !== avant) dimensionner(); }
+    function remplir() {
+      const d = reference(), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const b = (CFG.bandeaux || []).find(x => j >= x.du && (!x.au || j <= x.au));
+      if (!b) { mf.hidden = true; return; }
+      remplirBandeau(mf, b.texte, b.sous, b.lien);
+      if (b.flash) { const f = document.createElement("span"); f.className = "flash-badge"; f.textContent = b.flash; mf.prepend(f); }
+      mf.classList.toggle("style-pull", b.style === "pull");
+      mf.classList.add("reste"); mf.hidden = false;
+    }
   }
 
   /* ---------------- Notifications ---------------- */
@@ -1125,6 +1592,8 @@
     document.querySelector(".bandeau-agora").hidden = !CFG.bandeauAgora;
     try { etat.maintenant = await API.maintenant(); } catch (e) { /* date locale par défaut */ }
     try { (await API.casesOuvertes()).forEach(n => etat.ouvertes.add(n)); } catch (e) { }
+    if (etat.ouvertes.has(CASES.length)) poserCadeauxFinal(null);   // le « A » n'apparaît que pendant la cinématique
+    if (FC.video && disponible(CASES[CASES.length - 1]) && !etat.ouvertes.has(CASES.length)) prechargerFilm();   // le film est prêt au clic sur l'étoile
     if (etat.demo) { curseur.value = curseur.max; curseur.dataset.init = 1; }
     dimensionner(); majPause(); majDemo();
     requestAnimationFrame((t) => { dernier = t; requestAnimationFrame(boucle); });

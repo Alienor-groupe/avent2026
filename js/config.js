@@ -370,17 +370,26 @@ window.AVENT_CONFIG = {
         explication: "C'est Actif, installée au Bourget-du-Lac : luxe et monuments historiques."
       } },
     { numero: 18, date: "2026-12-18", ouverture: {type: "porte",x: 1482,y: 560,l: 60,h: 100,charniere: "gauche"},
-      personnage: "assets/personnages/garcon-pull.webp", entree: "coucou",
+      personnage: "assets/personnages/mere-noel-tricot.webp", entree: "coucou",
       contenu: {
-        type: "tricot",
+        type: "atelier",
         rubrique: "Jour du pull moche",
-        titre: "La grille de tricot",
+        titre: "L'atelier de la Mère Noël",
         bandeau: "🧶 Aujourd'hui, c'est le jour du pull moche ! Sortez le vôtre.",
-        description: "Pour l'occasion, tricotez le motif du jour.",
-        consigne: "Reproduisez le renne du modèle en cliquant sur les mailles.",
-        titreModele: "Modèle n°24 · Renne réglementaire",
-        motif: [".#......#.", "#.#....#.#", ".##....##.", "..##..##..", "...####...", "..######..", "..#.##.#..", "...####...", "....##....", "....##...."],
-        bravo: "Votre pull est prêt. Aujourd'hui, il se porte !"
+        description: "C'est le jour du pull moche : la Mère Noël en tricote à la chaîne !",
+        consigne: "Cliquez le plus vite possible : 30 secondes pour tricoter un maximum de pulls.",
+        depart: { emoji: "🧶", titre: "L'atelier de la Mère Noël", texte: "La Mère Noël a 30 secondes pour tricoter un maximum de pulls moches. Aidez-la : cliquez le plus vite possible sur l'atelier (ou appuyez sur la barre Espace) !", bouton: "🧶 À vos aiguilles !" },
+        duree: 30, clicsParPull: 20,
+        // Mère Noël « marionnette » : corps immobile, visages superposés, aiguilles et pelote animées
+        mere: { normal: "assets/personnages/mere-tricot-base.webp", concentre: "assets/personnages/mere-tricot-concentre.webp", joie: "assets/personnages/mere-tricot-joie.webp",
+                mains: "assets/personnages/mere-tricot-mains.webp", aiguille: "assets/jeux/aiguille.webp", pelote: "assets/jeux/pelote.webp" },
+        gouttesApres: 6,   // secondes avant que les gouttes de sueur n'arrivent (ou dès qu'on clique très vite)
+        pulls: [
+          { image: "assets/jeux/pull-renne.webp", couleur: "#1f7a45" }, { image: "assets/jeux/pull-pain-epices.webp", couleur: "#c0392b" },
+          { image: "assets/jeux/pull-pere-noel.webp", couleur: "#c0392b" }, { image: "assets/jeux/pull-sapin.webp", couleur: "#f3e6cf" }
+        ],
+        titres: [[0, "Apprentie lutine 🧝"], [4, "Tricoteuse confirmée 🧶"], [7, "Main d'or du Pôle Nord ✨"], [10, "Mère Noël en personne ! 🎅"]],
+        bravo: "Bravo ! Grâce à vous, tout le Pôle Nord sera moche aujourd'hui."
       } },
     // la case 19 est la haute cheminée de la maison verte : le Père Noël y reste coincé
     { numero: 19, date: "2026-12-19", ouverture: {type: "cheminee",x: 299,y: 75,l: 56,h: 115, effet: "poudreuse", plaque: [327, 196]},
@@ -471,10 +480,9 @@ window.AVENT_CONFIG = {
         titre: "Joyeuses fêtes !",
         images: ["assets/personnages/pere-noel-sourire.webp", "assets/personnages/pere-noel-clin.webp"],
         voeux: "Joyeuses fêtes et très belle année 2027 ! Rendez-vous l'année prochaine au village.",
-        description: "Merci d'avoir fait vivre le calendrier !",
         consigne: "Aidez le Père Noël à remplir sa hotte : attrapez les cadeaux, évitez le charbon.",
         jeu: { titre: "Attrape-cadeaux", duree: 30, malus: "Réserve ! ",
-               sprites: { hotte: "assets/jeux/hotte.webp", casque: "assets/jeux/casque.webp", sucre: "assets/jeux/sucre.webp", charbon: "assets/jeux/charbon.webp", cadeau: "assets/sprites/cadeau1.png" },
+               sprites: { hotte: "assets/jeux/hotte.webp", casque: "assets/jeux/casque.webp", sucre: "assets/jeux/sucre.webp", charbon: "assets/jeux/charbon.webp", cadeau: "assets/jeux/cadeau.svg" },
                regle: "Attrapez casques, cadeaux et sucres d'orge avec la hotte. Évitez le charbon : c'est une réserve à la réception !" }
       } }
   ],
@@ -528,8 +536,23 @@ window.AVENT_CONFIG = {
                           "assets/objets/biscuits.webp", "assets/objets/boule-neige.webp", "assets/objets/bonhomme.webp"],
                  intervalle: [5, 10], duree: 3 },
     // grand final (ouverture de l'étoile) : le Père Noël apparaît à droite du grand sapin
-    pereNoelFinal: { x: 990, y: 618, l: 106, h: 175, images: ["assets/personnages/pere-noel-pied.webp", "assets/personnages/pere-noel-pied-clin.webp"] },
-    traineau: { sprite: ["assets/sprites/traineau-1.webp", "assets/sprites/traineau-2.webp", "assets/sprites/traineau-3.webp", "assets/sprites/traineau-4.webp"], cadence: 0.13, l: 340, h: 147, duree: 22, pauseMin: 40, pauseMax: 80, y: 120 },
+    pereNoelFinal: { x: 990, y: 618, l: 106, h: 175, images: ["assets/personnages/pere-noel-pied.webp", "assets/personnages/pere-noel-pied-clin.webp"],
+      corps: "assets/personnages/pere-noel-pied-corps.webp", corpsClin: "assets/personnages/pere-noel-pied-clin-corps.webp", main: "assets/personnages/pere-noel-main.webp", pivot: "15.3% 34.4%" },
+    // Traîneau : attelage animé (2 rennes au galop en 4 poses, rênes dessinées, traîneau qui tangue).
+    // Positions en « unités traîneau » (largeur du traîneau = 1) dans un cadre largeur × hauteur.
+    traineau: { sprite: ["assets/sprites/traineau-1.webp", "assets/sprites/traineau-2.webp", "assets/sprites/traineau-3.webp", "assets/sprites/traineau-4.webp"], cadence: 0.13, l: 380, h: 154, duree: 22, pauseMin: 40, pauseMax: 80, y: 120,
+      attelage: { largeur: 1.8, hauteur: 0.73, cadence: 0.11, rebond: 0.014,
+        poses: ["assets/sprites/renne-1.webp", "assets/sprites/renne-2.webp", "assets/sprites/renne-3.webp", "assets/sprites/renne-4.webp"], renneRatio: 1.113,
+        traineau: { src: "assets/sprites/traineau-ciel.webp", x: 0.8, y: 0.03, l: 1 },
+        rennes: [{ x: 0.42, y: 0.11, l: 0.5, phase: 2, harnais: [0.55, 0.53] }, { x: 0, y: 0.16, l: 0.5, phase: 0, harnais: [0.55, 0.53] }],
+        attache: [0.95, 0.42] } },
+    // le traîneau du grand final : plus grand et plus détaillé (le Père Noël tient les rênes)
+    traineauFinal: { l: 560, h: 249,
+      attelage: { largeur: 1.8, hauteur: 0.8, cadence: 0.1, rebond: 0.016,
+        poses: ["assets/sprites/renne-1.webp", "assets/sprites/renne-2.webp", "assets/sprites/renne-3.webp", "assets/sprites/renne-4.webp"], renneRatio: 1.113,
+        traineau: { src: "assets/sprites/traineau-final.webp", x: 0.8, y: 0.02, l: 1 },
+        rennes: [{ x: 0.42, y: 0.22, l: 0.5, phase: 2, harnais: [0.55, 0.53] }, { x: 0, y: 0.28, l: 0.5, phase: 0, harnais: [0.55, 0.53] }],
+        attache: [1.06, 0.37] } },
     vent: { pauseMin: 20, pauseMax: 40, dureeMin: 4, dureeMax: 7 },
     // lueurs « à la bougie » sur des fenêtres du décor [x, y, l, h]
     bougies: [[160,355,38,47],[217,357,33,45],[345,260,33,40],[393,260,35,40],[400,585,43,65],[627,362,35,40],[700,375,32,40],

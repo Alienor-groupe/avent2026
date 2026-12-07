@@ -170,7 +170,7 @@
   function alea(graine) { let s = graine >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
   function melanger(tab, r) { for (let i = tab.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [tab[i], tab[j]] = [tab[j], tab[i]]; } return tab; }
   // jeux à terminer pour débloquer « Je tente ma chance » (les cases sans jeu : bouton actif tout de suite)
-  const JEUX = new Set(["traineau", "zoom", "enquete", "quiz", "memory", "motsmeles", "taquin", "estimation", "fausseinfo", "frise", "erreurs", "code", "coffre", "relier", "bingo", "quisuisje", "tricot", "cherche", "final"]);
+  const JEUX = new Set(["atelier", "traineau", "zoom", "enquete", "quiz", "memory", "motsmeles", "taquin", "estimation", "fausseinfo", "frise", "erreurs", "code", "coffre", "relier", "bingo", "quisuisje", "tricot", "cherche", "final"]);
   const participer = (numero, d) => {
     const finis = new Set(memo.lire("finis", []));
     if (!finis.has(numero)) { finis.add(numero); memo.ecrire("finis", [...finis]); }
@@ -191,6 +191,11 @@
 
   /* Mini-jeu « Attrape-cadeaux » (canvas) : on déplace la hotte, on attrape casques, cadeaux et
      sucres d'orge, on évite le charbon (« réserve à la réception »). 30 secondes. */
+  /** Le Père Noël dans son fauteuil : { normal, ferme, clin } superposés (il cligne des yeux, puis fait un clin d'œil). */
+  function pereFauteuil(P, cls) {
+    return el("div", { class: "fn-pere fauteuil " + (cls || "") }, [el("img", { src: P.normal, alt: "Le Père Noël dans son fauteuil, une tasse de chocolat à la main" }),
+      P.ferme && el("img", { src: P.ferme, alt: "", class: "fn-ferme" }), P.clin && el("img", { src: P.clin, alt: "", class: "fn-clin2" })]);
+  }
   function attrape(J, numero) {
     const DUREE = J.duree || 30;
     const zone = el("div", { class: "c-attrape" });
@@ -205,15 +210,22 @@
     zone.append(toile, hud, accueil);
     const ctx = toile.getContext("2d");
     const imgs = {}; (J.sprites ? Object.entries(J.sprites) : []).forEach(([k, src]) => { const i = new Image(); i.src = src; imgs[k] = i; });
-    let W = 0, H = 0, hotteX = 0.5, objets = [], score = 0, t0 = 0, dernier = 0, enJeu = false, prochain = 0, meilleur = 0;
+    // J.objets (facultatif) : [{ k, image, pts, p (probabilité), texte (message au contact), temps (secondes en plus), rare (halo doré) }]
+    (J.objets || []).forEach(o => { if (o.image) { const i = new Image(); i.src = o.image; imgs[o.k] = i; } });
+    let W = 0, H = 0, hotteX = 0.5, objets = [], score = 0, t0 = 0, dernier = 0, enJeu = false, prochain = 0, meilleur = 0, bonusTemps = 0;
     function taille() { const r = zone.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; toile.width = W * d; toile.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function plein() { agrandirZone(zone, taille); }
-    const TYPES = [{ k: "casque", pts: 2, p: 0.3 }, { k: "cadeau", pts: 1, p: 0.3 }, { k: "sucre", pts: 1, p: 0.22 }, { k: "charbon", pts: -3, p: 0.18 }];
-    function tirerType() { let x = Math.random(); for (const t of TYPES) { if ((x -= t.p) <= 0) return t; } return TYPES[0]; }
+    const TYPES = (J.objets && J.objets.length) ? J.objets : [{ k: "casque", pts: 2, p: 0.3 }, { k: "cadeau", pts: 1, p: 0.3 }, { k: "sucre", pts: 1, p: 0.22 }, { k: "charbon", pts: -3, p: 0.18 }];
+    const SOMME = TYPES.reduce((a, t) => a + (t.p || 0), 0) || 1;
+    function tirerType() { let x = Math.random() * SOMME; for (const t of TYPES) { if ((x -= (t.p || 0)) <= 0) return t; } return TYPES[0]; }
     function dessinerObjet(o) {
       const s = o.s; ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.r);
       const im = imgs[o.t.k];
-      if (im && im.complete && im.naturalWidth) { const k = 2 * s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return; }
+      if (im && im.complete && im.naturalWidth) {
+        const k = 2 * s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+        if (o.t.rare) { ctx.shadowColor = "rgba(255, 214, 102, .95)"; ctx.shadowBlur = 18 + 8 * Math.sin(performance.now() / 120); }
+        ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return;
+      }
       if (o.t.k === "casque") { ctx.fillStyle = "#f7f4ec"; ctx.beginPath(); ctx.arc(0, s * 0.2, s * 0.8, Math.PI, 0); ctx.fill(); ctx.fillRect(-s, s * 0.15, s * 2, s * 0.28); ctx.fillStyle = "#d9d2c2"; ctx.fillRect(-s * 0.12, -s * 0.6, s * 0.24, s * 0.8); ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(s * 0.45, -s * 0.35, s * 0.18, 0, 7); ctx.fill(); }
       else if (o.t.k === "cadeau") { ctx.fillStyle = "#c0392b"; ctx.fillRect(-s * 0.8, -s * 0.5, s * 1.6, s * 1.2); ctx.fillStyle = "#f2c14e"; ctx.fillRect(-s * 0.14, -s * 0.5, s * 0.28, s * 1.2); ctx.fillRect(-s * 0.8, -s * 0.05, s * 1.6, s * 0.22); ctx.beginPath(); ctx.ellipse(-s * 0.3, -s * 0.62, s * 0.3, s * 0.16, -0.4, 0, 7); ctx.ellipse(s * 0.3, -s * 0.62, s * 0.3, s * 0.16, 0.4, 0, 7); ctx.fill(); }
       else if (o.t.k === "sucre") { ctx.lineCap = "round"; ctx.lineWidth = s * 0.38; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(s * 0.3, s); ctx.lineTo(s * 0.3, -s * 0.2); ctx.arc(-s * 0.1, -s * 0.2, s * 0.4, 0, Math.PI, true); ctx.stroke(); ctx.strokeStyle = "#d62839"; ctx.setLineDash([s * 0.25, s * 0.3]); ctx.stroke(); ctx.setLineDash([]); }
@@ -233,12 +245,12 @@
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14305a"); g.addColorStop(1, "#2c5a8c"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#eef4fb"; ctx.beginPath(); ctx.ellipse(W / 2, H + H * 0.05, W * 0.75, H * 0.12, 0, 0, 7); ctx.fill();
       const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t;
-      const ecoule = (t - t0) / 1000, reste = Math.max(0, DUREE - ecoule);
-      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(26, W * 0.035)); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.28 + Math.random() * 0.2 + ecoule / DUREE * 0.35), s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 }); prochain = t + 520 - Math.min(260, ecoule * 9); }
+      const ecoule = (t - t0) / 1000, reste = Math.max(0, DUREE + bonusTemps - ecoule);
+      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(26, W * 0.035)) * (ty.taille || 1); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.28 + Math.random() * 0.2 + ecoule / DUREE * 0.35), s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 }); prochain = t + 520 - Math.min(260, ecoule * 9); }
       const h = dessinerHotte();
       objets = objets.filter(o => {
         o.y += o.v * dt; o.r += o.vr * dt; dessinerObjet(o);
-        if (o.y > h.y - 10 && o.y < h.y + 20 && Math.abs(o.x - h.x) < h.w / 2) { score = Math.max(0, score + o.t.pts); flash(o); return false; }
+        if (o.y > h.y - 10 && o.y < h.y + 20 && Math.abs(o.x - h.x) < h.w / 2) { score = Math.max(0, score + (o.t.pts || 0)); if (o.t.temps) bonusTemps += o.t.temps; flash(o); return false; }
         return o.y < H + 40;
       });
       eclats.forEach(e => { e.a -= dt * 1.6; ctx.globalAlpha = Math.max(0, e.a); ctx.fillStyle = e.c; ctx.font = "700 16px Open Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(e.txt, e.x, e.y - (1 - e.a) * 30); ctx.globalAlpha = 1; });
@@ -249,13 +261,22 @@
       if (enJeu || eclats.length) requestAnimationFrame(image);
     }
     let eclats = [];
-    function flash(o) { eclats.push({ x: o.x, y: o.y, a: 1, txt: o.t.pts > 0 ? "+" + o.t.pts : (J.malus || "Réserve ! ") + o.t.pts, c: o.t.pts > 0 ? "#ffe08a" : "#ff8a7a" }); }
-    function demarrer() { taille(); accueil.hidden = true; objets = []; score = 0; eclats = []; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
+    function flash(o) {
+      const t = o.t, pts = t.pts || 0;
+      const txt = t.temps ? (t.texte || "+" + t.temps + " s") : pts > 0 ? (t.texte ? t.texte + " +" + pts : "+" + pts) : (t.texte || J.malus || "Réserve ! ") + " " + pts;
+      eclats.push({ x: o.x, y: o.y, a: 1, txt: txt.replace(/\s+/g, " "), c: t.temps ? "#9fe3ff" : pts > 0 ? "#ffe08a" : "#ff8a7a" });
+    }
+    function demarrer() { taille(); accueil.hidden = true; objets = []; score = 0; eclats = []; bonusTemps = 0; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
     function terminer() {
       enJeu = false; meilleur = Math.max(meilleur, score);
-      accueil.replaceChildren(el("p", { class: "at-titre" }, `Score : ${score}`), el("p", {}, score >= 30 ? "Livraison réceptionnée sans réserve. Bravo !" : score >= 15 ? "Belle tournée ! Encore un effort pour battre le Père Noël." : "Le traîneau a eu un peu de retard… On rejoue ?"),
+      const resultat = [el("p", { class: "at-titre" }, `Score : ${score}`), el("p", {}, score >= 30 ? "Livraison réceptionnée sans réserve. Bravo !" : score >= 15 ? "Belle tournée ! Encore un effort pour battre le Père Noël." : "Le traîneau a eu un peu de retard… On rejoue ?"),
         el("p", { class: "c-petit" }, `Meilleur score : ${meilleur}`),
-        el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton", onclick: () => demarrer() }, "Rejouer"), el("button", { type: "button", class: "c-bouton secondaire", onclick: () => plein() }, "⛶ Plein écran")]));
+        el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton", onclick: () => demarrer() }, "Rejouer"), el("button", { type: "button", class: "c-bouton secondaire", onclick: () => plein() }, "⛶ Plein écran")])];
+      // fin de partie du grand final : le Père Noël et ses vœux
+      if (J.fin && (J.fin.pere || J.fin.voeux)) {
+        if (J.fin.voeux) resultat.splice(2, 0, el("p", { class: "at-voeux" }, J.fin.voeux));
+        accueil.replaceChildren(el("div", { class: "at-fin" }, [J.fin.pere ? pereFauteuil(J.fin.pere, "at-pere") : null, el("div", { class: "at-fin-txt" }, resultat)]));
+      } else accueil.replaceChildren(...resultat);
       accueil.hidden = false; participer(numero, { type: "attrape", score });
       if (document.fullscreenElement) { /* on reste en plein écran pour rejouer */ }
     }
@@ -831,9 +852,11 @@
 
     /* Grand final : le Père Noël, les vœux, et le jeu « Attrape-cadeaux » */
     final(c, numero) {
-      const pn = el("div", { class: "fn-pere" }, (c.images || []).map((src, k) => el("img", { src, alt: k ? "" : "Le Père Noël", class: k ? "fn-clin" : "" })));
-      const g = [pn, el("p", { class: "fn-voeux" }, c.voeux || ""), ...paragraphes(c.description)];
-      return { gauche: g, droite: attrape(c.jeu || {}, numero) };
+      // le jeu prend toute la largeur, avec un ruban doré au-dessus (les vœux s'écrivent dans le ciel à la fin de la cinématique)
+      const ruban = el("div", { class: "fn-ruban" }, el("span", {}, c.ruban || "✨ Joyeuses fêtes et très belle année 2027 ! ✨"));
+      const jeu = attrape(c.jeu || {}, numero);   // fin de partie sobre : score + Rejouer (les vœux sont dans la cinématique)
+      const revoir = el("button", { type: "button", class: "c-bouton fn-revoir", onclick: () => document.dispatchEvent(new CustomEvent("avent:revoir-final")) }, "✨ Revoir le final");
+      return { gauche: [revoir], droite: el("div", { class: "fn-zone" }, [ruban, jeu]) };
     },
 
     /* Coffre-fort : 3 chiffres à trouver grâce aux indices (déduction) */
@@ -966,6 +989,139 @@
     },
 
     /* Chargement du traîneau : remplir exactement la soute avec des cadeaux de formes différentes (façon Tetris) */
+    /* L'atelier de la Mère Noël (jour du pull moche) : cliquer le plus vite possible pendant c.duree secondes.
+       Tous les c.clicsParPull clics, un pull est terminé et rejoint la pile ; on passe au modèle suivant. */
+    atelier(c, numero) {
+      const D = c.duree || 30, K = c.clicsParPull || 20;
+      const modeles = (c.pulls && c.pulls.length) ? c.pulls : [{ couleur: "#c0392b", motif: "🦌" }, { couleur: "#1f7a45", motif: "🎄" }, { couleur: "#2c4f8a", motif: "⛄" }, { couleur: "#8e2b3a", motif: "🎅" }];
+      const titres = c.titres || [[0, "Apprentie lutine 🧝"], [4, "Tricoteuse confirmée 🧶"], [7, "Main d'or du Pôle Nord ✨"], [10, "Mère Noël en personne ! 🎅"]];
+      const svgPull = (m) => {
+        const d = "M30 8 L42 4 Q50 13 58 4 L70 8 L95 29 L85 44 L77 37 L77 86 L23 86 L23 37 L15 44 L5 29 Z";
+        return `<svg viewBox="0 0 100 90" aria-hidden="true"><path d="${d}" fill="${m.couleur}" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>` +
+          `<path d="M23 78 H77 V86 H23Z M42 4 Q50 13 58 4" fill="rgba(255,255,255,.18)"/>` +
+          `<polyline points="23,30 29,25 35,30 41,25 47,30 53,25 59,30 65,25 71,30 77,25" fill="none" stroke="#fff8e6" stroke-width="2.2" stroke-linejoin="round"/>` +
+          `<text x="50" y="62" text-anchor="middle" font-size="26">${m.motif || "❄️"}</text></svg>`;
+      };
+      const visuel = (m, cls) => m.image ? el("img", { class: cls, src: m.image, alt: "", draggable: "false" }) : el("span", { class: cls, html: svgPull(m) });
+      // c.mere : une image, ou { normal, concentre, joie } (même cadrage) : concentrée quand on clique vite, ravie à chaque pull fini
+      const M = typeof c.mere === "object" && c.mere ? c.mere : { normal: c.mere || "assets/personnages/mere-noel.png" };
+      // « marionnette » : si c.mere.aiguille est fourni, le corps reste immobile et seules les aiguilles (et la pelote) bougent ;
+      // visages superposés (concentre, joie), mains par-dessus les aiguilles, gouttes de sueur et étoiles dessinées
+      const rig = !!M.aiguille;
+      const img = (src, cls, alt) => el("img", { class: cls, src, alt: alt || "", draggable: "false" });
+      const visages = rig ? [
+        img(M.normal, "mt-mere-v v-base", "La Mère Noël tricote"),
+        ...["concentre", "joie"].filter(k => M[k]).map(k => img(M[k], "mt-mere-v mt-visage v-" + k)),
+        el("span", { class: "mt-aig mt-aig-d", style: `background-image:url(${M.aiguille})` }),
+        el("span", { class: "mt-aig mt-aig-g", style: `background-image:url(${M.aiguille})` }),
+        M.mains && img(M.mains, "mt-mere-v v-mains"),
+        M.pelote && el("span", { class: "mt-fil", html: `<svg viewBox="0 0 901 1254" preserveAspectRatio="none"><path d="M548 812 Q 600 905 678 962"/></svg>` }),
+        M.pelote && img(M.pelote, "mt-pelote-img"),
+        el("span", { class: "mt-gouttes", html: `<svg viewBox="0 0 40 60"><path class="g1" d="M10 4 C14 12 18 17 18 22 a8 8 0 0 1 -16 0 C2 17 6 12 10 4Z"/><path class="g2" d="M30 18 C33 24 36 28 36 32 a6 6 0 0 1 -12 0 C24 28 27 24 30 18Z"/></svg>` }),
+        el("span", { class: "mt-etoiles", html: `<svg viewBox="0 0 100 50">${[[8, 30, 6], [20, 8, 4.5], [82, 12, 5.5], [93, 34, 4]].map(([x, y, r], k) => `<path class="e${k}" style="transform-origin:${x}px ${y}px" d="M${x} ${y - r * 2}Q${x + r * .3} ${y - r * .3} ${x + r * 2} ${y}Q${x + r * .3} ${y + r * .3} ${x} ${y + r * 2}Q${x - r * .3} ${y + r * .3} ${x - r * 2} ${y}Q${x - r * .3} ${y - r * .3} ${x} ${y - r * 2}Z"/>`).join("")}</svg>` })
+      ] : ["normal", "concentre", "joie"].filter(k => M[k]).map(k => img(M[k], "mt-mere-v v-" + k, k === "normal" ? "La Mère Noël tricote" : ""));
+      const mere = el("div", { class: "mt-mere" }, visages);
+      const pelote = el("span", { class: "mt-pelote", "aria-hidden": "true" }, "🧶");
+      const scene = el("div", { class: "mt-scene" + (typeof c.mere === "object" && c.mere ? " illustree" : "") + (rig ? " rig" : "") }, [mere, pelote]);
+      let derniersClics = [], finJoie = 0;
+      const humeur = () => {
+        const t = performance.now(); derniersClics = derniersClics.filter(x => t - x < 1000);
+        if (rig) {   // concentrée dès qu'elle tricote, les gouttes arrivent ensuite, ravie à la fin
+          scene.dataset.humeur = phase === "fini" ? "joie" : phase === "jeu" ? "concentre" : "normal";
+          scene.toggleAttribute("data-gouttes", phase === "jeu" && (t - debut > (c.gouttesApres || 6) * 1000 || derniersClics.length >= (c.rythmeConcentre || 6)));
+          return;
+        }
+        const etat = phase !== "jeu" ? "normal" : t < finJoie && M.joie ? "joie" : derniersClics.length >= (c.rythmeConcentre || 6) && M.concentre ? "concentre" : "normal";
+        scene.dataset.humeur = etat;
+      };
+      const cadrePull = el("div", { class: "mt-pull" });
+      const barre = el("span", { class: "mt-barre-in" }), progression = el("div", { class: "mt-barre", "aria-hidden": "true" }, barre);
+      const temps = el("span", { class: "mt-temps" }), tempsBarre = el("span", { class: "mt-chrono-b" });
+      const chrono = el("div", { class: "mt-chrono", role: "timer" }, [el("span", { "aria-hidden": "true" }, "⏱"), temps, el("span", { class: "mt-chrono-p" }, tempsBarre)]);
+      const compteur = el("p", { class: "mt-compteur", "aria-live": "polite" });
+      const pile = el("div", { class: "mt-pile", "aria-hidden": "true" });
+      const ecran = el("div", { class: "mt-ecran", hidden: true });
+      const zone = el("div", { class: "c-atelier", tabindex: "0", role: "button", "aria-label": "Tricoter : cliquez ou appuyez sur Espace le plus vite possible", "data-depart": "" },
+        [scene, el("div", { class: "mt-cote" }, [chrono, cadrePull, progression, compteur]), pile, ecran]);
+      const fin = el("div", { "aria-live": "polite" });
+      let phase = "attente", clics = 0, pulls = 0, debut = 0, minuterie = null, tic = false, participe = false;
+      const record = () => Number(memo.lire("atelier-record", 0)) || 0;
+      function pullEnCours() {
+        const m = modeles[pulls % modeles.length];
+        cadrePull.replaceChildren(visuel(m, "mt-pull-fond"), visuel(m, "mt-pull-fait"));
+        majPull();
+      }
+      function majPull() {
+        const r = (clics % K) / K;
+        const fait = cadrePull.querySelector(".mt-pull-fait"); if (fait) fait.style.clipPath = `inset(${(100 - r * 100).toFixed(1)}% 0 0 0)`;
+        barre.style.width = (r * 100) + "%";
+        compteur.textContent = `🧶 ${pulls} pull${pulls > 1 ? "s" : ""} tricoté${pulls > 1 ? "s" : ""}`;
+      }
+      function afficherTemps(reste) {
+        temps.textContent = `0:${String(Math.ceil(Math.max(0, reste))).padStart(2, "0")}`;
+        tempsBarre.style.width = (100 * Math.max(0, reste) / D) + "%";
+        chrono.classList.toggle("urgent", reste <= 5 && reste > 0);
+      }
+      function tricoter() {
+        if (phase !== "jeu") return;
+        clics++; tic = !tic; derniersClics.push(performance.now());
+        mere.classList.toggle("tic", tic); mere.classList.toggle("tac", !tic);
+        pelote.style.transform = `rotate(${clics * 24}deg)`;
+        if (clics % K === 0) {
+          const m = modeles[pulls % modeles.length]; pulls++;
+          const mini = visuel(m, "mt-mini"); pile.appendChild(mini);
+          if (pile.children.length > 14) pile.firstElementChild.remove();
+          cadrePull.classList.remove("pop"); void cadrePull.offsetWidth; cadrePull.classList.add("pop");
+          finJoie = performance.now() + (c.dureeJoie || 650);
+          pullEnCours();
+        } else majPull();
+        humeur();
+      }
+      function terminer() {
+        clearInterval(minuterie); minuterie = null; phase = "fini"; afficherTemps(0); finJoie = 0; scene.dataset.humeur = M.joie ? "joie" : "normal"; scene.removeAttribute("data-gouttes");
+        mere.classList.remove("tic", "tac");
+        const meilleur = Math.max(record(), pulls); memo.ecrire("atelier-record", meilleur);
+        const titre = titres.reduce((t, [min, nom]) => pulls >= min ? nom : t, titres[0][1]);
+        const rejouer = el("button", { type: "button", class: "c-bouton" }, "↻ Rejouer");
+        rejouer.addEventListener("click", (e) => { e.stopPropagation(); lancer(); });
+        ecran.replaceChildren(el("div", { class: "mt-resultat" }, [
+          el("p", { class: "mt-score" }, [el("strong", {}, String(pulls)), ` pull${pulls > 1 ? "s" : ""} en ${D} secondes`]),
+          el("p", { class: "mt-titre" }, titre),
+          el("p", { class: "mt-record" }, pulls >= meilleur && pulls > 0 ? "🏆 Nouveau record personnel !" : `Votre record : ${meilleur} pulls`),
+          rejouer]));
+        ecran.classList.add("res"); ecran.hidden = false; rejouer.focus();   // la Mère Noël reste visible, ravie
+        fin.replaceChildren(bravo(c.bravo || "Bravo ! La Mère Noël vous remercie."));
+        if (!participe) { participe = true; participer(numero, { type: "atelier", pulls }); }
+      }
+      function lancer() {
+        clearInterval(minuterie); clics = 0; pulls = 0; derniersClics = []; finJoie = 0; scene.dataset.humeur = "normal"; scene.removeAttribute("data-gouttes"); ecran.classList.remove("res"); pile.replaceChildren(); ecran.hidden = true; fin.replaceChildren();
+        pullEnCours(); afficherTemps(D);
+        // petit compte à rebours avant de tricoter
+        phase = "decompte"; let n = 3;
+        const decompte = el("div", { class: "mt-decompte" }, String(n)); ecran.replaceChildren(decompte); ecran.hidden = false;
+        const t = setInterval(() => {
+          if (!zone.isConnected) return clearInterval(t);
+          n--; if (n > 0) { decompte.textContent = String(n); return; }
+          clearInterval(t); ecran.hidden = true; phase = "jeu"; debut = performance.now(); zone.focus({ preventScroll: true });
+          minuterie = setInterval(() => {
+            if (!zone.isConnected) { clearInterval(minuterie); return; }
+            const reste = D - (performance.now() - debut) / 1000; afficherTemps(reste); humeur();
+            if (reste <= 0) terminer();
+          }, 100);
+        }, 650);
+      }
+      zone.addEventListener("pointerdown", (e) => { if (phase === "jeu") { e.preventDefault(); tricoter(); } else if (phase === "attente" && !c.depart) lancer(); });
+      const clavier = (e) => {
+        if (!zone.isConnected) { document.removeEventListener("keydown", clavier); return; }
+        if ((e.code === "Space" || e.key === " ") && phase === "jeu") { e.preventDefault(); if (!e.repeat) tricoter(); }
+      };
+      document.addEventListener("keydown", clavier);
+      zone.addEventListener("depart", lancer);
+      pullEnCours(); afficherTemps(D);
+      const g = [...paragraphes(c.description), fin];
+      return { gauche: g, droite: zone };
+    },
+
     traineau(c, numero) {
       const R = c.lignes || 4, C = c.colonnes || 6;
       const norm = (cs) => { const mr = Math.min(...cs.map(p => p[0])), mc = Math.min(...cs.map(p => p[1])); return cs.map(([r, q]) => [r - mr, q - mc]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); };
