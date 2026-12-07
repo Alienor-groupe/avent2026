@@ -593,7 +593,8 @@
         const ecart = Math.abs(val - c.valeur) / c.valeur, bon = ecart <= (c.tolerance ?? 0.1);
         [curseur, moins, plus, valider].forEach(b => b.disabled = true);
         retour.replaceChildren(
-          el("p", { class: "es-verdict " + (bon ? "bon" : "loin") }, val === c.valeur ? `Pile ${c.valeur} ! Précision d'ingénieur, chapeau.` : bon ? "Dans le mille !" : ecart < 0.4 ? "Pas loin ! Le métré était presque bon." : "Raté… il faudra revoir la note de calcul."),
+          el("p", { class: "es-verdict " + (bon ? "bon" : "loin") }, val === c.valeur ? `Pile ${c.valeur} ! Précision d'ingénieur, chapeau.` : bon ? "Très proche, bravo !" : ecart < 0.4 ? "Pas loin ! Le métré était presque bon." : "Raté… il faudra revoir la note de calcul."),
+          ...(val === c.valeur ? [] : [el("p", { class: "es-compare" }, `Votre estimation : ${val} · La bonne réponse : ${c.valeur}${c.unite ? " " + c.unite : ""}`)]),
           el("p", {}, c.explication || ""));
         participer(numero, { type: "estimation", valeur: val });
         retour.appendChild(records.ligne(numero, Math.round(Math.abs(val - c.valeur) * 100), "min", v => v === 0 ? "pile la bonne réponse" : `à ${String(v / 100).replace(".", ",")} près`));
@@ -721,8 +722,17 @@
         return cadre;
       };
       const indice = el("button", { type: "button", class: "c-bouton secondaire", title: `Chaque indice ajoute ${PENALITE} secondes au chrono` }, `Un indice (+${PENALITE} s)`);
-      indice.addEventListener("click", () => { const k = D.findIndex((d, i) => !trouvees.has(i)); if (k < 0 || finale) return; demarrer(); bonus += PENALITE; majChrono(); marques.forEach(m => { m[k].classList.remove("indice"); void m[k].offsetWidth; m[k].classList.add("indice"); }); });
-      const zone = el("div", { class: "c-erreurs" }, [image(c.imageA, 0), image(c.imageB, 1)]);
+      const donnerIndice = () => { const k = D.findIndex((d, i) => !trouvees.has(i)); if (k < 0 || finale) return; demarrer(); bonus += PENALITE; majChrono(); marques.forEach(m => { m[k].classList.remove("indice"); void m[k].offsetWidth; m[k].classList.add("indice"); }); };
+      indice.addEventListener("click", donnerIndice);
+      // en mode agrandi, une petite barre reprend le chrono, le compteur et le bouton indice
+      const chronoGrand = el("span", { class: "er-chrono" }, "⏱ 0:00"), compteGrand = el("span", { class: "er-compte" });
+      const indiceGrand = el("button", { type: "button", class: "c-bouton secondaire" }, `Un indice (+${PENALITE} s)`);
+      indiceGrand.addEventListener("click", (e) => { e.stopPropagation(); donnerIndice(); });
+      const barre = el("div", { class: "er-barre" }, [chronoGrand, compteGrand, indiceGrand]);
+      new MutationObserver(() => { chronoGrand.textContent = chrono.textContent; compteGrand.textContent = info.textContent; }).observe(chrono, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(() => { compteGrand.textContent = info.textContent; }).observe(info, { childList: true, characterData: true, subtree: true });
+      compteGrand.textContent = info.textContent;
+      const zone = el("div", { class: "c-erreurs" }, [image(c.imageA, 0), image(c.imageB, 1), barre]);
       const agrandir = el("button", { type: "button", class: "c-bouton secondaire" }, "⛶ Agrandir");
       agrandir.addEventListener("click", () => agrandirZone(zone));
       return { gauche: [...paragraphes(c.description), chrono, info, el("div", { class: "c-actions" }, [agrandir, indice]), fin], droite: zone };
