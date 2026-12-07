@@ -998,10 +998,14 @@
     const ent = window.AventContenus.entete(c), dc = $("#d-consigne");
     dc.replaceChildren();
     if (ent.ambiance) dc.append(document.createTextNode(ent.ambiance + " "));
-    if (ent.consigne) { const st = document.createElement("strong"); st.textContent = "👉 " + ent.consigne; dc.append(st); }
+    // avec un écran de départ, la consigne n'apparaît qu'une fois le jeu lancé (pas deux fois la même explication)
+    const avecDepart = !!(c.contenu && c.contenu.depart);
+    let st = null;
+    if (ent.consigne) { st = document.createElement("strong"); st.textContent = "👉 " + ent.consigne; st.className = "d-rappel" + (avecDepart ? " cache" : ""); dc.append(st); }
     dc.hidden = !ent.ambiance && !ent.consigne;
     const corps = $("#d-corps"); corps.innerHTML = "";
     corps.appendChild(window.AventContenus.rendre(c));
+    if (avecDepart && st) corps.querySelector(".q-go")?.addEventListener("click", () => st.classList.remove("cache"), { once: true });
     // la barre « Grand jeu de Noël » rejoint le pied de carte, à côté de « Retour au village »
     const pied = $(".carte-pied"); pied.querySelectorAll(".c-jeu").forEach(x => x.remove());
     const barre = corps.querySelector(".c-jeu"); if (barre) pied.prepend(barre);

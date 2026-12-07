@@ -167,6 +167,26 @@
   const aCompleter = (t) => /\[[^\]]+\]/.test(t || "");
   const note = (t) => el("p", { class: "c-note" }, t);
   const bravo = (t) => el("p", { class: "c-bravo", role: "status" }, t);
+  /* Chrono générique des jeux de semaine : compte le temps (sans limite), démarre à la première interaction.
+     Créé par rendre() avant le jeu ; le jeu appelle tempsJeu() à la fin pour l'arrêter et lire le temps. */
+  let chronoCourant = null;
+  const duree = (s) => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+  function creerChrono(visible) {
+    const e = el("p", { class: "er-chrono jeu-chrono", "aria-live": "off", hidden: !visible }, "⏱ 0:00");
+    let debut = 0, fin = 0, tic = null;
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    const lire = () => fin || (debut ? Math.max(1, Math.round((performance.now() - debut) / 1000)) : 0);
+    const maj = () => { if (!e.isConnected && debut) { clearInterval(tic); return; } e.textContent = "⏱ " + mmss(fin || (debut ? (performance.now() - debut) / 1000 : 0)); };
+    return {
+      el: e,
+      demarrer() { if (debut || fin) return; debut = performance.now(); tic = setInterval(maj, 250); },
+      arreter() { if (!fin) { fin = lire() || 1; clearInterval(tic); maj(); e.classList.add("fini"); } return fin; }
+    };
+  }
+  /** Arrête le chrono du jeu en cours et renvoie le temps (secondes). */
+  const tempsJeu = () => chronoCourant ? chronoCourant.arreter() : 0;
+  const plur = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
   /* Records anonymes : le meilleur score de tout le groupe (script Google), sinon le record personnel.
      sens = "max" (plus c'est haut, mieux c'est) ou "min" (temps : plus c'est court, mieux c'est). */
   const records = {
@@ -273,7 +293,7 @@
       ctx.fillStyle = "#eef4fb"; ctx.beginPath(); ctx.ellipse(W / 2, H + H * 0.05, W * 0.75, H * 0.12, 0, 0, 7); ctx.fill();
       const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t;
       const ecoule = (t - t0) / 1000, reste = Math.max(0, DUREE + bonusTemps - ecoule);
-      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(26, W * 0.035)) * (ty.taille || 1); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.28 + Math.random() * 0.2 + ecoule / DUREE * 0.35), s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 }); prochain = t + 520 - Math.min(260, ecoule * 9); }
+      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(26, W * 0.035)) * (ty.taille || 1) * (J.tailleObjets || 1); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.28 + Math.random() * 0.2 + ecoule / DUREE * 0.35), s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 }); prochain = t + 520 - Math.min(260, ecoule * 9); }
       const h = dessinerHotte();
       objets = objets.filter(o => {
         o.y += o.v * dt; o.r += o.vr * dt; dessinerObjet(o);
@@ -376,7 +396,9 @@
             el("p", { class: "q-score" }, `${score} / ${total}`),
             el("p", {}, score === total ? "Sans faute, bravo !" : score >= total / 2 ? "Bien joué !" : "Merci d'avoir joué !")
           ]));
-          info.textContent = ""; participer(numero, { type: "quiz", score, total }); return;
+          info.textContent = ""; participer(numero, { type: "quiz", score, total });
+          if (chronoCourant) { const t = tempsJeu(); zone.firstChild.appendChild(records.ligne(numero, score * 10000 + Math.max(0, 9999 - t), "max", v => `${Math.floor(v / 10000)} / ${total} en ${duree(9999 - v % 10000)}`)); }
+          return;
         }
         const q = Q[i];
         info.textContent = unique ? "" : `Question ${i + 1} sur ${total}`;
@@ -432,7 +454,8 @@
           if (a.nom === b.nom) {
             a.carte.classList.add("trouvee"); b.carte.classList.add("trouvee"); a.carte.disabled = b.carte.disabled = true;
             if (LOGOS && LOGOS[+a.nom.slice(4)].info) infoLogo.textContent = `${LOGOS[+a.nom.slice(4)].nom} : ${LOGOS[+a.nom.slice(4)].info}`;
-            if (++trouvees === n) { fin.appendChild(bravo(`Bravo ! Toutes les paires en ${coups} coups.`)); participer(numero, { type: "memory", coups }); }
+            if (++trouvees === n) { const t = tempsJeu(); fin.appendChild(bravo(`Bravo ! Toutes les paires en ${coups} coups${t ? " et " + duree(t) : ""}.`)); participer(numero, { type: "memory", coups });
+              if (t) fin.appendChild(records.ligne(numero, t * 1000 + coups, "min", v => `${duree(Math.floor(v / 1000))} (${plur(v % 1000, "coup")})`)); }
           } else {
             verrou = true;
             setTimeout(() => { [a, b].forEach(x => { x.carte.classList.remove("visible"); x.carte.setAttribute("aria-label", "Carte cachée"); }); verrou = false; }, 850);
@@ -509,7 +532,8 @@
           b.addEventListener("click", () => {
             const v2 = etat.indexOf(N * N - 1); if (!voisins(i).includes(v2)) return;
             [etat[i], etat[v2]] = [etat[v2], etat[i]]; coups++; info.textContent = `Coups : ${coups}`;
-            if (etat.every((x, k) => x === k)) { fini = true; fin.appendChild(bravo(`Bravo ! Puzzle reconstitué en ${coups} coups.`)); participer(numero, { type: "taquin", coups }); }
+            if (etat.every((x, k) => x === k)) { fini = true; const t = tempsJeu(); fin.appendChild(bravo(`Bravo ! Puzzle reconstitué en ${coups} coups${t ? " et " + duree(t) : ""}.`)); participer(numero, { type: "taquin", coups });
+              if (t) fin.appendChild(records.ligne(numero, t, "min", duree)); }
             dessiner(); plateau.querySelector(".tq-piece.mobile")?.focus();
           });
           plateau.appendChild(b);
@@ -562,6 +586,7 @@
           el("p", { class: "es-verdict " + (bon ? "bon" : "loin") }, val === c.valeur ? `Pile ${c.valeur} ! Précision d'ingénieur, chapeau.` : bon ? "Dans le mille !" : ecart < 0.4 ? "Pas loin ! Le métré était presque bon." : "Raté… il faudra revoir la note de calcul."),
           el("p", {}, c.explication || ""));
         participer(numero, { type: "estimation", valeur: val });
+        retour.appendChild(records.ligne(numero, Math.round(Math.abs(val - c.valeur) * 100), "min", v => v === 0 ? "pile la bonne réponse" : `à ${String(v / 100).replace(".", ",")} près`));
       });
       const zone = el("div", { class: "c-estimation" }, [
         el("p", { class: "q-question" }, c.question),
@@ -643,6 +668,7 @@
           fini = true; verifier.remove(); dessiner();
           retour.replaceChildren(bravo("Bravo, l'histoire de Noël est dans l'ordre !"));
           participer(numero, { type: "frise", essais });
+          if (chronoCourant) { const t = tempsJeu(); retour.appendChild(records.ligne(numero, essais * 10000 + t, "min", v => `${plur(Math.floor(v / 10000), "essai")} en ${duree(v % 10000)}`)); }
         } else {
           dessiner(true);
           retour.replaceChildren(el("p", { class: "c-retour" }, essais >= 2 ? `Indice : la plus ancienne est « ${items[0].titre} ».` : "Pas encore… les cartes en vert sont à la bonne place."));
@@ -745,6 +771,7 @@
             // la question bonus s'affiche par-dessus le jeu
             if (c.bonus) setTimeout(() => (zoneRelier.closest(".c-droite-in") || zoneRelier).appendChild(el("div", { class: "rl-bonus" }, bonus(c.bonus))), 700);
             participer(numero, { type: "relier", erreurs });
+            if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, erreurs * 10000 + t, "min", v => `${Math.floor(v / 10000) ? plur(Math.floor(v / 10000), "erreur") : "sans faute"} en ${duree(v % 10000)}`)); }
           }
         } else { erreurs++; [bg, b].forEach(x => { x.classList.remove("refus"); void x.offsetWidth; x.classList.add("refus"); }); }
       }));
@@ -794,6 +821,10 @@
             const etoiles = Math.max(1, I.length + 1 - vus);
             retour.replaceChildren(el("p", { class: "qs-etoiles", "aria-label": `${etoiles} étoiles` }, "★".repeat(etoiles) + "☆".repeat(Math.max(0, I.length - etoiles))), bravo(c.explication || "Bravo !"));
             majIndices(); participer(numero, { type: "quisuisje", indices: vus });
+            if (!chronoCourant && /^\d{4}-\d{2}-\d{2}$/.test(String(window.AVENT_CONFIG.cases.find(x => x.numero === numero)?.date || ""))) {
+              const [y, mo, d] = window.AVENT_CONFIG.cases.find(x => x.numero === numero).date.split("-").map(Number), j = new Date(y, mo - 1, d).getDay();
+              if (j !== 0 && j !== 6) retour.appendChild(records.ligne(numero, vus, "min", v => plur(v, "indice")));
+            }
           } else { b.classList.add("faux"); b.disabled = true; if (vus < I.length) { vus++; majIndices(); } }
         });
         return b;
@@ -850,6 +881,7 @@
         const cx = c.x + (c.taille || 2.5) / 2, cy = c.y + (c.taille || 2.5) * r.width / r.height * 0.6;
         if (Math.hypot(x - cx, (y - cy) * r.height / r.width) < (c.tolerance || 3)) {
           trouve = true; cadre.classList.add("trouve"); fin.replaceChildren(bravo(c.bravo || "Trouvé ! Bien joué.")); participer(numero, { type: "cherche" });
+          if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, t, "min", duree)); }
           setTimeout(() => { if (zone._reduire) zone._reduire(); }, 1600);
         } else { const p = el("span", { class: "ch-rate", style: `left:${x}%;top:${y}%` }); cadre.appendChild(p); setTimeout(() => p.remove(), 700); }
       });
@@ -970,6 +1002,7 @@
           fini = true; porte.classList.add("ouvert"); ouvrir.remove(); retour.textContent = "";
           fin.replaceChildren(bravo("Clic ! Le coffre s'ouvre. Bravo, les cadeaux sont sauvés !"), el("p", { class: "c-petit" }, c.explication || ""));
           participer(numero, { type: "coffre", essais: essais + 1 });
+          if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, t, "min", duree)); }
         } else {
           essais++; porte.classList.remove("refus"); void porte.offsetWidth; porte.classList.add("refus");
           retour.textContent = essais >= 3 ? `Toujours fermé… Indice : le premier chiffre est ${String(c.code)[0]}.` : "Le coffre reste fermé. Relisez bien les indices !";
@@ -1018,7 +1051,8 @@
               niv = NIV.length - 1; zoomer();
               retour.textContent = `Bravo ! ${"★".repeat(gagnees)} ${z.bravo || ""}`;
               if (m + 1 < M.length) { suivant.textContent = "Image suivante"; suivant.hidden = false; suivant.focus(); }
-              else { info.textContent = `Terminé ! ${etoiles} étoile${etoiles > 1 ? "s" : ""} sur ${M.length * 3}`; fin.replaceChildren(bravo(etoiles >= M.length * 2 ? "Œil de lynx ! Bravo." : "Bien joué !")); participer(numero, { type: "zoom", etoiles }); }
+              else { info.textContent = `Terminé ! ${etoiles} étoile${etoiles > 1 ? "s" : ""} sur ${M.length * 3}`; fin.replaceChildren(bravo(etoiles >= M.length * 2 ? "Œil de lynx ! Bravo." : "Bien joué !")); participer(numero, { type: "zoom", etoiles });
+                if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, etoiles * 10000 + Math.max(0, 9999 - t), "max", v => `${Math.floor(v / 10000)} étoiles en ${duree(9999 - v % 10000)}`)); } }
             } else {
               b.disabled = true; b.classList.add("faux");
               if (niv < NIV.length - 1) { niv++; zoomer(); retour.textContent = NIV[niv] < NIV[niv - 1] ? "Raté… on dézoome un peu !" : "Raté… essayez encore !"; }
@@ -1052,6 +1086,7 @@
             retour.closest(".c-bloc")?.querySelectorAll(".en-regle, .en-preuve").forEach(x => x.remove());   // place pour l'explication
             retour.replaceChildren(bravo(`Démasqué ! C'était ${s.nom}.`), el("p", { class: "c-petit" }, c.explication || ""));
             participer(numero, { type: "enquete", erreurs });
+            if (chronoCourant) { const t = tempsJeu(); retour.appendChild(records.ligne(numero, erreurs * 10000 + t, "min", v => `${Math.floor(v / 10000) ? plur(Math.floor(v / 10000), "erreur") : "du premier coup"} en ${duree(v % 10000)}`)); }
           } else {
             erreurs++; carte.classList.add("innocent"); accuser.disabled = true; accuser.textContent = "Innocent";
             retour.replaceChildren(el("p", { class: "c-retour" }, erreurs >= 2 ? `Pas ${s.nom}… Indice : ${c.indice}` : `Ce n'est pas ${s.nom}. Relisez bien les déclarations !`));
@@ -1266,6 +1301,7 @@
         if (grille.every(v => v !== null)) {
           fini = true; choisie = null; arreter(); chrono.classList.add("gagne"); plateau.classList.add("charge");
           fin.replaceChildren(bravo(c.bravo || "Traîneau chargé, prêt au décollage !")); participer(numero, { type: "traineau" });
+          if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, t, "min", v => `chargé en ${duree(v)}`)); }
         }
         dessiner(); apercu();
       }
@@ -1320,7 +1356,12 @@
   window.AventContenus = {
     rendre(cas) {
       const cfg = window.AVENT_CONFIG, c = cas.contenu || {};
+      const AVEC_CHRONO = { memory: 1, quiz: 1, zoom: 1, frise: 1, coffre: 1, taquin: 1, relier: 1, enquete: 1, cherche: 1, traineau: 0 };   // 0 = chrono caché (le jeu a déjà le sien)
+      const jourSemaine = (() => { const [y, m, d] = String(cas.date || "").split("-").map(Number); const j = new Date(y, (m || 1) - 1, d || 1).getDay(); return j !== 0 && j !== 6; })();
+      chronoCourant = (c.type in AVEC_CHRONO) && jourSemaine && !(c.type === "quiz" && (c.questions || []).length < 2) ? creerChrono(!!AVEC_CHRONO[c.type]) : null;
+      const chrono = chronoCourant;
       const R = (RENDUS[c.type] || RENDUS.texte)(c, cas.numero);
+      if (chrono && R.droite) R.gauche = [chrono.el, ...R.gauche];
       // Une seule colonne : en-tête (consigne, gérée par moteur.js) → le jeu en grand → barre « Grand jeu de Noël » en bas.
       if (!R.droite) {
         // cases sans jeu (le saviez-vous en texte) : le contenu prend toute la place
@@ -1343,6 +1384,7 @@
       if (c.reponseVeille) extra.prepend(el("div", { class: "c-veille" }, [el("strong", {}, "La réponse d'hier"), el("span", {}, c.reponseVeille)]));
       const panneau = el("div", { class: "c-panneau" + ([...extra.childNodes].some(n => n.textContent.trim() || n.querySelector?.("img")) ? " avec-extra" : "") }, [extra, el("div", { class: "c-droite-in" }, R.droite)]);
       const bloc = el("div", { class: "c-bloc deux type-" + (c.type || "texte") }, el("div", { class: "c-droite" }, [panneau, sousJeu]));
+      if (chrono) { const go = () => chrono.demarrer(); panneau.addEventListener("pointerdown", go, true); panneau.addEventListener("keydown", go, true); }
       // écran de départ (jeux plus longs) : la règle seule, puis « C'est parti ! » dévoile le jeu
       if (c.depart && c.type !== "quiz") {
         const go = el("button", { type: "button", class: "c-bouton q-go" }, c.depart.bouton || "C'est parti !");

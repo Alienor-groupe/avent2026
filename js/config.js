@@ -496,10 +496,21 @@ window.AVENT_CONFIG = {
         titre: "Joyeuses fêtes !",
         images: ["assets/personnages/pere-noel-sourire.webp", "assets/personnages/pere-noel-clin.webp"],
         voeux: "Joyeuses fêtes et très belle année 2027 ! Rendez-vous l'année prochaine au village.",
-        consigne: "Aidez le Père Noël à remplir sa hotte : attrapez les cadeaux, évitez le charbon.",
-        jeu: { titre: "Attrape-cadeaux", duree: 30, malus: "Réserve ! ",
-               sprites: { hotte: "assets/jeux/hotte.webp", casque: "assets/jeux/casque.webp", sucre: "assets/jeux/sucre.webp", charbon: "assets/jeux/charbon.webp", cadeau: "assets/jeux/cadeau.svg" },
-               regle: "Attrapez casques, cadeaux et sucres d'orge avec la hotte. Évitez le charbon : c'est une réserve à la réception !" }
+        consigne: "Attrapez les bons objets avec la hotte, mais évitez les fiches de réserve !",
+        jeu: { titre: "Attrape-cadeaux", duree: 30, tailleObjets: 1.4,
+               sprites: { hotte: "assets/jeux/hotte.webp" },
+               // k : nom · pts : points · p : fréquence · texte : message au contact · temps : secondes en plus · rare : halo doré · taille : échelle
+               objets: [
+                 { k: "casque",   image: "assets/jeux/at-casque.webp",   pts: 2,  p: 0.14 },
+                 { k: "plans",    image: "assets/jeux/at-plans.webp",    pts: 1,  p: 0.13 },
+                 { k: "metre",    image: "assets/jeux/at-metre.webp",    pts: 1,  p: 0.12 },
+                 { k: "brique",   image: "assets/jeux/at-brique.webp",   pts: 1,  p: 0.12 },
+                 { k: "niveau",   image: "assets/jeux/at-niveau.webp",   pts: 2,  p: 0.11, taille: 1.15 },
+                 { k: "reserve",  image: "assets/jeux/at-reserve.webp",  pts: -3, p: 0.26, texte: "Réserve !" },
+                 { k: "etoile",   image: "assets/jeux/at-etoile.webp",   pts: 5,  p: 0.05, rare: true, texte: "Étoile !" },
+                 { k: "sablier",  image: "assets/jeux/at-sablier.webp",  pts: 0,  p: 0.05, temps: 3, texte: "+3 s" }
+               ],
+               regle: "Attrapez casques, plans, mètres, briques et niveaux avec la hotte. Évitez les fiches de réserve ! ⭐ L'étoile vaut 5 points, ⏳ le sablier donne 3 secondes de plus." }
       } }
   ],
 
