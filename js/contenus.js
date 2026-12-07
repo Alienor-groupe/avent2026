@@ -923,7 +923,7 @@
       const M = c.manches || [], NIV = c.niveaux || [6, 3.6, 2.2, 1];
       let m = 0, niv = 0, etoiles = 0;
       const img = el("img", { class: "zm-img", alt: "", draggable: "false" });
-      const cadre = el("div", { class: "zm-cadre" }, img);
+      const cadre = el("div", { class: "zm-cadre" + (c.photos ? " photo" : "") }, img);
       const choix = el("div", { class: "q-choix zm-choix" });
       const retour = el("p", { class: "c-retour", "aria-live": "polite" });
       const suivant = el("button", { type: "button", class: "c-bouton", hidden: true });
@@ -934,6 +934,7 @@
       function manche() {
         const z = M[m]; niv = 0; retour.textContent = ""; suivant.hidden = true;
         info.textContent = `Image ${m + 1} sur ${M.length} · ${"★".repeat(etoiles)}`;
+        if (c.photos) img.onload = () => { cadre.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`; };   // le cadre prend la forme de la photo
         img.style.transition = "none"; img.src = z.image; zoomer(); void img.offsetWidth; img.style.transition = "";
         choix.replaceChildren(...z.choix.map((t, k) => {
           const b = el("button", { type: "button", class: "c-choix" }, t);

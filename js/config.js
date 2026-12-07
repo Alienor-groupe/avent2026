@@ -201,13 +201,22 @@ window.AVENT_CONFIG = {
     { numero: 7, date: "2026-12-07", ouverture: {type: "fenetre",x: 292,y: 580,l: 46,h: 65},
       personnage: "assets/personnages/chien.png",
       contenu: {
-        type: "quiz",
+        type: "zoom",
         rubrique: "Photo mystère",
-        titre: "La ville mystère",
-        description: "Le groupe est présent dans 13 villes en France.",
-        consigne: "Choisissez la bonne ville sous la photo.",
-        questions: [
-          { image: "assets/jeux/ville-mystere.webp", alt: "La photo mystère", question: "Où a été prise cette photo ?", indice: "Indice : nous avons une agence là-bas !", choix: ["Chambéry", "Annecy", "Genève", "Grenoble"], bonne: 1, explication: "C'est Annecy ! VRD Conception, entité du groupe, y est installée." }
+        titre: "Les villes mystères",
+        description: "Le groupe est présent dans 13 villes en France… et au Maroc ! Saurez-vous reconnaître nos villes en photo ?",
+        consigne: "La photo est zoomée : trouvez la ville. Chaque erreur dézoome un peu… et coûte une étoile.",
+        photos: true,
+        niveaux: [3.2, 2.2, 1.5, 1],   // zoom de départ, puis après chaque erreur
+        manches: [   // x, y : point de départ du zoom (en % de la photo)
+          { image: "assets/jeux/ville-pessac.webp", x: 56, y: 47, choix: ["Lyon", "Pessac", "Toulouse", "Puteaux"], bonne: 1,
+            bravo: "C'est Pessac ! Ici travaillent Aliénor Ingénierie NA, AIV, Aliénor AMO et Aqciom." },
+          { image: "assets/jeux/ville-montaigu.webp", x: 20, y: 44, choix: ["Vierzon", "Genilac", "Le Bourget-du-Lac", "Montaigu-Vendée"], bonne: 3,
+            bravo: "C'est Montaigu-Vendée et ses remparts ! Kypseli y est installée." },
+          { image: "assets/jeux/ville-casablanca.webp", x: 70, y: 66, choix: ["Casablanca", "Nice", "Lyon", "Le Tholonet"], bonne: 0,
+            bravo: "C'est Casablanca et son tramway ! Aliénor Ingénierie Africa y est installée." },
+          { image: "assets/jeux/ville-mystere.webp", x: 48, y: 42, choix: ["Le Bourget-du-Lac", "Lyon", "Annecy", "Genilac"], bonne: 2,
+            bravo: "C'est Annecy ! VRD Conception, entité du groupe, y est installée." }
         ]
       } },
     { numero: 8, date: "2026-12-08", ouverture: {type: "fenetre",x: 1542,y: 310,l: 33,h: 47},
