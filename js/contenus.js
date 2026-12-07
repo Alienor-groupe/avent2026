@@ -200,12 +200,21 @@
       })();
       return this.promesse;
     },
+    /** Affiche le record à battre sans enregistrer de score (partie pas parfaite). */
+    aBattre(numero, sens, format, message) {
+      const p = el("p", { class: "c-record" }, message || "");
+      const perso = Number(memo.lire("rec-" + numero, 0)) || 0;
+      const ecrire = (ref) => { p.textContent = (message ? message + " " : "") + (ref ? `🏆 Record à battre : ${format(ref)}` : ""); };
+      ecrire(perso);
+      this.lire().then(g => { const v = Number(g[String(numero)]); const ref = isFinite(v) && v > 0 ? (perso ? (sens === "min" ? Math.min(v, perso) : Math.max(v, perso)) : v) : perso; ecrire(ref); });
+      return p;
+    },
     /** Enregistre le score et renvoie la ligne à afficher : « Nouveau record ! » ou « Record à battre : … ». */
     ligne(numero, valeur, sens, format) {
       const p = el("p", { class: "c-record" }, "");
       const mieux = (a, b) => sens === "min" ? a < b : a > b;
-      const perso = Number(memo.lire("record-" + numero, 0)) || 0;
-      if (!perso || mieux(valeur, perso)) memo.ecrire("record-" + numero, valeur);
+      const perso = Number(memo.lire("rec-" + numero, 0)) || 0;
+      if (!perso || mieux(valeur, perso)) memo.ecrire("rec-" + numero, valeur);
       const u = this.url({ action: "score", case: String(numero), valeur: String(valeur), sens });
       if (u && !this.test() && location.protocol !== "file:") { try { fetch(u, { mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) { } }
       const montrer = (ref) => { p.textContent = (!ref || mieux(valeur, ref) || valeur === ref && !perso) ? "🎉 Nouveau record !" : `🏆 Record à battre : ${format(ref)}`; };
@@ -397,7 +406,8 @@
             el("p", {}, score === total ? "Sans faute, bravo !" : score >= total / 2 ? "Bien joué !" : "Merci d'avoir joué !")
           ]));
           info.textContent = ""; participer(numero, { type: "quiz", score, total });
-          if (chronoCourant) { const t = tempsJeu(); zone.firstChild.appendChild(records.ligne(numero, score * 10000 + Math.max(0, 9999 - t), "max", v => `${Math.floor(v / 10000)} / ${total} en ${duree(9999 - v % 10000)}`)); }
+          if (chronoCourant) { const t = tempsJeu();   // record : uniquement les sans-faute, classés au temps
+            zone.firstChild.appendChild(score === total ? records.ligne(numero, t, "min", v => `sans faute en ${duree(v)}`) : records.aBattre(numero, "min", v => `sans faute en ${duree(v)}`, "Faites un sans-faute pour tenter le record !")); }
           return;
         }
         const q = Q[i];
@@ -1052,7 +1062,8 @@
               retour.textContent = `Bravo ! ${"★".repeat(gagnees)} ${z.bravo || ""}`;
               if (m + 1 < M.length) { suivant.textContent = "Image suivante"; suivant.hidden = false; suivant.focus(); }
               else { info.textContent = `Terminé ! ${etoiles} étoile${etoiles > 1 ? "s" : ""} sur ${M.length * 3}`; fin.replaceChildren(bravo(etoiles >= M.length * 2 ? "Œil de lynx ! Bravo." : "Bien joué !")); participer(numero, { type: "zoom", etoiles });
-                if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, etoiles * 10000 + Math.max(0, 9999 - t), "max", v => `${Math.floor(v / 10000)} étoiles en ${duree(9999 - v % 10000)}`)); } }
+                if (chronoCourant) { const t = tempsJeu(), parfait = etoiles === M.length * 3;
+                  fin.appendChild(parfait ? records.ligne(numero, t, "min", v => `sans faute en ${duree(v)}`) : records.aBattre(numero, "min", v => `sans faute en ${duree(v)}`, "Trouvez toutes les villes du premier coup pour tenter le record !")); } }
             } else {
               b.disabled = true; b.classList.add("faux");
               if (niv < NIV.length - 1) { niv++; zoomer(); retour.textContent = NIV[niv] < NIV[niv - 1] ? "Raté… on dézoome un peu !" : "Raté… essayez encore !"; }
