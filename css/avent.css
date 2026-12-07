@@ -1771,3 +1771,11 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 /* consigne en haut de carte : cachée tant que l'écran de départ est affiché, puis rappel */
 .d-consigne .d-rappel { transition: opacity .4s; }
 .d-consigne .d-rappel.cache { display: none; }
+.es-compare { margin: 4px 0 6px; font-weight: 700; color: #4e4b53; }
+/* 7 erreurs agrandi : barre chrono + compteur + indice */
+.er-barre { display: none; }
+.c-erreurs:fullscreen > .er-barre, .c-erreurs.agrandi > .er-barre { display: flex; align-items: center; gap: 12px; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10;
+  padding: 8px 12px; border-radius: 999px; background: rgba(255, 255, 255, .95); box-shadow: 0 6px 18px rgba(0,0,0,.3); white-space: nowrap; }
+.er-barre .er-chrono { margin: 0; }
+.er-barre .er-compte { font: 700 14px var(--police); color: #0d4a66; }
+.er-barre .c-bouton { height: 36px; }
