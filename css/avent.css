@@ -1720,3 +1720,50 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 /* case 7 : vraies photos (zoom dans la photo, qui remplit le cadre) */
 .zm-cadre.photo { height: clamp(170px, 52cqh, 320px); width: auto; max-width: 100%; aspect-ratio: 4 / 3; margin: 0 auto; background: #e9eef2; box-shadow: inset 0 0 0 1.5px #d6dde2; }
 .zm-cadre.photo .zm-img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+/* cases pas encore disponibles : petit cadenas devant le numéro */
+.case.fermee .plaque { display: inline-flex; align-items: center; gap: 2px; padding: 3px 5px 3px 4px; }
+.case.fermee .plaque::before { content: ""; flex: none; width: 8px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath d='M4 8V5.5a4 4 0 0 1 8 0V8' fill='none' stroke='%23f3e6c8' stroke-width='2.4'/%3E%3Crect x='1' y='8' width='14' height='11' rx='2.5' fill='%23f3e6c8'/%3E%3Ccircle cx='8' cy='13.5' r='1.7' fill='%231c2c46'/%3E%3C/svg%3E") center / contain no-repeat; }
+.case.fermee .plaque b { position: static; transform: none; }
+@media (max-width: 700px) { .case.fermee .plaque::before { width: 6px; height: 8px; } .case.fermee .plaque { gap: 1px; padding: 2px 3px; } }
+
+/* 7 erreurs : chronomètre et record */
+.er-chrono { display: inline-block; margin: 0 0 6px; padding: 4px 12px; border-radius: 999px; background: #eef6fa; color: #0d4a66; font: 800 15px/1.2 var(--police); font-variant-numeric: tabular-nums; }
+.er-chrono.fini { background: #fff3cf; color: #8a5a00; }
+.c-record { margin: 6px 0 0; font-weight: 800; color: #8a5a00; }
+
+/* ---------- Sapin des vœux (case 23) ---------- */
+.c-voeux { width: 100%; height: 100%; display: grid; place-items: center; padding: 6px; }
+.vx-papier { position: relative; width: min(100%, 470px); padding: 22px 26px 18px; border-radius: 14px; text-align: center;
+  background: #fffaf0 radial-gradient(120% 90% at 50% 0%, #fff 0%, #fdf3df 70%); box-shadow: 0 8px 24px rgba(80, 50, 10, .14), inset 0 0 0 1.5px #ecd7a8; display: grid; gap: 12px; justify-items: center; }
+.vx-titre { margin: 0; font: 800 13px/1 var(--police); letter-spacing: .08em; text-transform: uppercase; color: #a8782a; }
+.vx-texte { margin: 0; min-height: 3.2em; display: grid; place-items: center; font: italic 500 clamp(17px, 2vw, 22px)/1.4 Georgia, "Times New Roman", serif; color: #3b2f22; }
+.vx-texte.tire { animation: vx-tire .45s ease-out; }
+@keyframes vx-tire { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+.vx-de { height: 36px; }
+.vx-signe { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; font: italic 600 14px Georgia, serif; color: #6b5a44; }
+.vx-signature { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 0; border-bottom: 1.5px dashed #c9a76b; background: transparent; font: italic 600 16px Georgia, serif; color: #3b2f22; outline: none; }
+.vx-signature:focus { border-bottom-color: #a8782a; background: rgba(255, 236, 190, .35); }
+.vx-papier .vx-accrocher { background: linear-gradient(180deg, #e9bf5c, #c8922d); color: #2a1a05; font-weight: 800; height: 44px; padding: 0 22px; }
+.vx-retour { margin: 0; font-weight: 700; color: #1f7a45; min-height: 1.2em; }
+.vx-papier.accroche { box-shadow: 0 8px 24px rgba(80, 50, 10, .14), inset 0 0 0 2px #e9bf5c, 0 0 0 4px rgba(233, 191, 92, .25); }
+.vx-nb { font-weight: 700; color: #a8782a; }
+.vx-envol { position: fixed; z-index: 99999; font-size: 30px; pointer-events: none; transform: translate(-50%, -50%); animation: vx-envol 1.5s cubic-bezier(.4, 0, .6, 1) forwards; filter: drop-shadow(0 0 8px rgba(255, 214, 102, .9)); }
+@keyframes vx-envol { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -30px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -420px) scale(.5) rotate(160deg); } }
+/* les étoiles dans le sapin */
+.vx-couche { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.vx-couche[hidden] { display: none; }
+.vx-etoile { position: absolute; width: 1.35%; aspect-ratio: 1; min-width: 11px; padding: 0; border: 0; transform: translate(-50%, -50%); cursor: pointer; pointer-events: auto; border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.4 6.3L19 7.7l-5.1 4.2 1.7 6.6L10 14.8 4.4 18.5l1.7-6.6L1 7.7l6.6-.4z' fill='%23fffbe6' stroke='%23d9a22c' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(255, 220, 120, 1)); animation: vx-scintille 3s ease-in-out infinite; }
+.vx-etoile:hover, .vx-etoile:focus-visible { transform: translate(-50%, -50%) scale(1.8); outline: none; z-index: 2; }
+.vx-etoile.mien { width: 1.8%; filter: drop-shadow(0 0 5px rgba(255, 240, 180, 1)); }
+.vx-etoile.nouveau { animation: vx-nouveau 2.2s ease-out, vx-scintille 3s ease-in-out 2.2s infinite; }
+@keyframes vx-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
+@keyframes vx-nouveau { 0% { transform: translate(-50%, -50%) scale(6); opacity: 0; } 40% { transform: translate(-50%, -50%) scale(2.4); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); } }
+.vx-bulle { position: absolute; z-index: 10; width: max-content; max-width: min(260px, 70vw); transform: translate(-50%, -100%); padding: 10px 14px; border-radius: 12px; pointer-events: none;
+  background: #fffaf0; color: #3b2f22; box-shadow: 0 8px 22px rgba(0, 0, 0, .3), inset 0 0 0 1.5px #ecd7a8; opacity: 0; transition: opacity .15s; text-align: center; }
+.vx-bulle.visible { opacity: 1; }
+.vx-bulle.gauche { transform: translate(-90%, -100%); }
+.vx-bulle p { margin: 0 0 4px; font: italic 500 14px/1.35 Georgia, serif; }
+.vx-bulle span { font: 700 12px var(--police); color: #a8782a; }
+@media (prefers-reduced-motion: reduce) { .vx-etoile, .vx-etoile.nouveau { animation: none; } .vx-envol { display: none; } }
