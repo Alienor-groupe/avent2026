@@ -196,6 +196,7 @@
     evolution(nbOuvertes);
     majBandeau();
     majListe();
+    if (window.AventVoeux) { if (voeuxVisibles()) { if (!voeux.charge) chargerVoeux(); else dessinerVoeux(false); } else if (voeux.couche) voeux.couche.hidden = true; }
   }
 
   /* ---------------- Évolution du village ---------------- */
@@ -768,6 +769,99 @@
       const c = Math.min(LW, LH), x0 = (LW - c) / 2 + 60, y0 = 0;
       return (col, lig, l, h) => `<svg viewBox="${col * 200} ${lig * 200} ${l * 200} ${h * 200}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <image href="${CFG.decor.fond}" x="${-x0 * 600 / c}" y="${-y0 * 600 / c}" width="${LW * 600 / c}" height="${LH * 600 / c}"/></svg>`;
+    }
+  };
+
+  /* ---------------- Sapin des vœux (case du type « voeux ») ----------------
+     Chaque vœu devient une petite étoile dans le grand sapin ; on le lit au survol (ou en touchant l'étoile).
+     Les vœux du groupe viennent du script Google (envoiDirect ?action=voeux) ; à défaut, seul le sien s'affiche.
+     On n'envoie que le NUMÉRO du vœu (liste fixe) et une signature courte, nettoyée : pas de texte libre. */
+  const CASE_VOEUX = CASES.find(c => c.contenu && c.contenu.type === "voeux");
+  const LISTE_VOEUX = CASE_VOEUX ? (CASE_VOEUX.contenu.voeux || []) : [];
+  const voeux = { autres: [], mien: null, couche: null, bulle: null, charge: false };
+  try { voeux.mien = JSON.parse(localStorage.getItem(CFG.cleStockage + "-voeu") || "null"); } catch (e) { }
+  const MOTS_INTERDITS = ["con", "conne", "connard", "connasse", "merde", "putain", "pute", "salope", "encule", "enculé", "bite", "chier", "nique", "batard", "bâtard", "fdp", "ntm", "pd", "salaud", "abruti", "debile", "débile", "idiot", "nul", "nulle"];
+  function nettoyerSignature(t, max) {
+    t = String(t || "").normalize("NFC").replace(/[^\p{L}\s'’,.\-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max || 30);
+    const mots = t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[\s,.'’\-]+/);
+    if (mots.some(m => MOTS_INTERDITS.map(x => x.normalize("NFD").replace(/[̀-ͯ]/g, "")).includes(m))) return null;
+    return t;
+  }
+  const voeuxVisibles = () => !!CASE_VOEUX && disponible(CASE_VOEUX);
+  /** Place d'une étoile dans le sapin : répartition régulière (suite de Fibonacci) dans le triangle du sapin, puis dans le ciel autour. */
+  function placeEtoile(i) {
+    const PLACES = 110, top = S.sommet[1] + 44, bas = S.base - 30;
+    if (i < PLACES) {
+      const a = ((i * 0.6180339887) % 1), b = ((i * 0.7548776662 + 0.31) % 1);
+      const y = top + (bas - top) * Math.sqrt(a), demi = S.demiLargeurBase * 1.3 * (y - S.sommet[1]) / (S.base - S.sommet[1]);
+      return [S.sommet[0] + (b * 2 - 1) * demi, y];
+    }
+    const j = i - PLACES, ang = j * 2.39996, r = 120 + 9 * Math.sqrt(j) * 6;
+    return [S.sommet[0] + Math.cos(ang) * r * 1.4, Math.max(40, S.sommet[1] - 20 + Math.sin(ang) * r * 0.6)];
+  }
+  function bulleVoeu(e, d) {
+    if (!voeux.bulle) { voeux.bulle = div("vx-bulle", couches.effets); voeux.bulle.setAttribute("role", "tooltip"); }
+    const b = voeux.bulle, t = LISTE_VOEUX[d.v] || "";
+    b.replaceChildren(Object.assign(document.createElement("p"), { textContent: `« ${t} »` }), Object.assign(document.createElement("span"), { textContent: "— " + (d.s || "Un collègue") }));
+    const [x, y] = d.pos; placer(b, x, y - 16);
+    b.classList.toggle("gauche", x > LW * 0.62); b.classList.add("visible");
+  }
+  const cacherBulle = () => voeux.bulle && voeux.bulle.classList.remove("visible");
+  function dessinerVoeux(nouveau) {
+    if (!voeuxVisibles()) { if (voeux.couche) voeux.couche.hidden = true; return; }
+    if (!voeux.couche) { voeux.couche = div("vx-couche", couches.cases); document.addEventListener("click", (ev) => { if (!ev.target.closest || !ev.target.closest(".vx-etoile")) cacherBulle(); }); }
+    voeux.couche.hidden = false; voeux.couche.replaceChildren();
+    const liste = voeux.autres.filter(d => !(voeux.mien && d.id && d.id === voeux.mien.id)).slice(-200);
+    if (voeux.mien) liste.push(Object.assign({ mien: true }, voeux.mien));
+    liste.forEach((d, i) => {
+      d.pos = placeEtoile(i);
+      const e = document.createElement("button"); e.type = "button"; e.className = "vx-etoile" + (d.mien ? " mien" : "") + (d.mien && nouveau ? " nouveau" : "");
+      e.setAttribute("aria-label", `Vœu : ${LISTE_VOEUX[d.v] || ""} — ${d.s || "Un collègue"}`);
+      e.style.animationDelay = (-((i * 0.37) % 3)).toFixed(2) + "s";
+      placer(e, d.pos[0], d.pos[1]);
+      e.addEventListener("mouseenter", () => bulleVoeu(e, d)); e.addEventListener("focus", () => bulleVoeu(e, d));
+      e.addEventListener("mouseleave", cacherBulle); e.addEventListener("blur", cacherBulle);
+      e.addEventListener("click", (ev) => { ev.stopPropagation(); bulleVoeu(e, d); });
+      voeux.couche.appendChild(e);
+    });
+  }
+  async function chargerVoeux() {
+    if (!CASE_VOEUX || voeux.charge) return; voeux.charge = true;
+    if (etat.demo && !voeux.autres.length) {   // aperçu en mode démo : quelques vœux fictifs
+      const sig = ["Julie, Pessac", "Marc, Lyon", "", "Sofia, Puteaux", "Karim, Casablanca", "Léa, Annecy", "", "Thomas, Nice", "Inès, Vierzon", "Paul, Montaigu"];
+      voeux.autres = Array.from({ length: 46 }, (_, i) => ({ v: (i * 7) % LISTE_VOEUX.length, s: sig[i % sig.length], demo: true }));
+    }
+    if (CFG.envoiDirect && location.protocol !== "file:") {
+      try {
+        const r = await fetch(CFG.envoiDirect + (CFG.envoiDirect.includes("?") ? "&" : "?") + "action=voeux", { cache: "no-store" });
+        const j = await r.json();
+        if (j && Array.isArray(j.voeux)) voeux.autres = j.voeux.filter(d => Number.isInteger(d.v) && LISTE_VOEUX[d.v]).map(d => ({ v: d.v, s: String(d.s || "").slice(0, 40), id: d.id }));
+      } catch (e) { /* script pas encore à jour ou hors ligne : on garde ce qu'on a */ }
+    }
+    dessinerVoeux(false);
+  }
+  window.AventVoeux = {
+    monVoeu: () => voeux.mien,
+    nombre: () => voeux.autres.filter(d => !(voeux.mien && d.id && d.id === voeux.mien.id)).length + (voeux.mien ? 1 : 0),
+    nettoyer: nettoyerSignature,
+    accrocher(d, bouton) {
+      const id = (voeux.mien && voeux.mien.id) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+      voeux.mien = { v: d.v, s: d.s, id };
+      try { localStorage.setItem(CFG.cleStockage + "-voeu", JSON.stringify(voeux.mien)); } catch (e) { }
+      // envoi au script Google (pas en mode test)
+      const test = document.documentElement.classList.contains("admin") || etat.demo || /[?&](admin|demo|jour)\b/.test(location.search);
+      if (CFG.envoiDirect && !test) {
+        const url = CFG.envoiDirect + (CFG.envoiDirect.includes("?") ? "&" : "?") + new URLSearchParams({ action: "voeu", v: String(d.v), s: d.s, id });
+        try { fetch(url, { method: "GET", mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) { }
+      }
+      // une étoile s'envole de la carte
+      if (bouton && !reduit.matches) {
+        const r = bouton.getBoundingClientRect(), f = document.createElement("div"); f.className = "vx-envol"; f.textContent = "⭐";
+        Object.assign(f.style, { left: r.left + r.width / 2 + "px", top: r.top + "px" }); document.body.appendChild(f);
+        setTimeout(() => f.remove(), 1600);
+      }
+      if (etat.son) grelots();
+      dessinerVoeux(true);
     }
   };
 

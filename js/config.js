@@ -205,9 +205,9 @@ window.AVENT_CONFIG = {
         rubrique: "Photo mystère",
         titre: "Les villes mystères",
         description: "Le groupe est présent dans 13 villes en France… et au Maroc ! Saurez-vous reconnaître nos villes en photo ?",
-        consigne: "La photo est zoomée : trouvez la ville. Chaque erreur dézoome un peu… et coûte une étoile.",
+        consigne: "Trouvez la ville de chaque photo. Une bonne réponse du premier coup vaut 3 étoiles, chaque erreur en coûte une.",
         photos: true,
-        niveaux: [3.2, 2.2, 1.5, 1],   // zoom de départ, puis après chaque erreur
+        niveaux: [1, 1, 1, 1],   // photos affichées en entier, sans zoom (sinon : [3.2, 2.2, 1.5, 1])
         manches: [   // x, y : point de départ du zoom (en % de la photo)
           { image: "assets/jeux/ville-pessac.webp", x: 56, y: 47, choix: ["Lyon", "Pessac", "Toulouse", "Puteaux"], bonne: 1,
             bravo: "C'est Pessac ! Ici travaillent Aliénor Ingénierie NA, AIV, Aliénor AMO et Aqciom." },
@@ -258,7 +258,7 @@ window.AVENT_CONFIG = {
         rubrique: "Jeu d'observation",
         titre: "Les 7 erreurs du village",
         description: "Un lutin farceur a modifié le village pendant la nuit.",
-        consigne: "Cliquez sur les 7 différences, sur l'une ou l'autre image.",
+        consigne: "Cliquez sur les 7 différences, sur l'une ou l'autre image. Le chrono démarre au premier clic !",
         imageA: "assets/jeux/erreurs-a.webp", imageB: "assets/jeux/erreurs-b.webp", rayon: 6,
         differences: [
           { x: 53.4, y: 17 }, { x: 24, y: 56.2 }, { x: 40.4, y: 57 }, { x: 84, y: 20.8 },
@@ -468,18 +468,25 @@ window.AVENT_CONFIG = {
     { numero: 23, date: "2026-12-23", ouverture: {type: "porte",x: 472,y: 582,l: 48,h: 113,charniere: "droite"},
       personnage: "assets/objets/enveloppe.webp", entree: "cote",
       contenu: {
-        type: "excuses",
+        type: "voeux",
         rubrique: "Avant les vacances",
-        titre: "Le générateur de mots gentils",
-        description: "Avant les vacances, un petit mot qui fait plaisir à un collègue ?",
-        consigne: "Tirez un mot gentil, puis partagez-le sur Teams.",
-        entete: "Mot gentil n°{n} · certifié par le Pôle Nord",
-        bouton: "🎲 Un autre mot gentil",
-        parties: [
-          ["Merci pour", "Un grand merci pour", "Bravo pour", "Chapeau pour", "Merci mille fois pour"],
-          ["ta bonne humeur au quotidien.", "ton aide précieuse sur les dossiers.", "ta patience à toute épreuve.", "tes idées qui font avancer les projets.", "ta réactivité, même le vendredi à 17 h.", "les cafés partagés et les fous rires.", "ton calme les jours de rendu.", "ta façon de toujours trouver une solution."],
-          ["Passe de très belles fêtes ! 🎄", "Tu es un vrai cadeau pour l'équipe 🎁", "Vivement 2027 à tes côtés !", "Joyeux Noël et repose-toi bien ✨", "L'équipe a de la chance de t'avoir !"]
-        ]
+        titre: "Le sapin des vœux",
+        description: "Avant les vacances, accrochez votre vœu pour 2027 dans le grand sapin du village : chaque vœu devient une étoile, que tout le monde peut lire.",
+        consigne: "Lancez le dé pour choisir votre vœu, signez-le, puis accrochez-le dans le sapin.",
+        // les vœux proposés (le même ordre doit figurer dans le script Google : on n'envoie que le numéro du vœu)
+        voeux: [
+          "Je vous souhaite à tous de belles fêtes et une très belle année 2027 !",
+          "Pour 2027, je souhaite à toute l'équipe santé, joie et réussite.",
+          "Je vous souhaite de joyeuses fêtes, entourés de ceux que vous aimez.",
+          "Je souhaite à mon agence une belle année pleine de réussites.",
+          "Pour 2027, je souhaite au groupe Aliénor de beaux projets et de belles rencontres.",
+          "Je souhaite à mes collègues une année douce et lumineuse.",
+          "Je vous souhaite à tous une année 2027 pleine de bonheur et de sérénité.",
+          "Je souhaite au groupe Aliénor de continuer à grandir, ensemble.",
+          "Pour 2027, je vous souhaite santé, bonheur et beaucoup de belles surprises.",
+          "Je souhaite à toutes et à tous de merveilleuses fêtes de fin d'année."
+        ],
+        signatureMax: 30
       } },
     // la dernière case est l'étoile du grand sapin
     { numero: 24, date: "2026-12-24", ouverture: {type: "etoile",x: 851,y: 257,l: 51,h: 50},

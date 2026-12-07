@@ -167,6 +167,33 @@
   const aCompleter = (t) => /\[[^\]]+\]/.test(t || "");
   const note = (t) => el("p", { class: "c-note" }, t);
   const bravo = (t) => el("p", { class: "c-bravo", role: "status" }, t);
+  /* Records anonymes : le meilleur score de tout le groupe (script Google), sinon le record personnel.
+     sens = "max" (plus c'est haut, mieux c'est) ou "min" (temps : plus c'est court, mieux c'est). */
+  const records = {
+    groupe: null, promesse: null,
+    test() { const q = location.search; return document.documentElement.classList.contains("admin") || /[?&](admin|demo|jour)\b/.test(q) || /^#(demo|admin)$/.test(location.hash); },
+    url(params) { const u = window.AVENT_CONFIG.envoiDirect; return u ? u + (u.includes("?") ? "&" : "?") + new URLSearchParams(params) : ""; },
+    lire() {
+      if (!this.promesse) this.promesse = (async () => {
+        const u = this.url({ action: "records" }); if (!u || location.protocol === "file:") return {};
+        try { const r = await fetch(u, { cache: "no-store" }); const j = await r.json(); return (j && j.records) || {}; } catch (e) { return {}; }
+      })();
+      return this.promesse;
+    },
+    /** Enregistre le score et renvoie la ligne à afficher : « Nouveau record ! » ou « Record à battre : … ». */
+    ligne(numero, valeur, sens, format) {
+      const p = el("p", { class: "c-record" }, "");
+      const mieux = (a, b) => sens === "min" ? a < b : a > b;
+      const perso = Number(memo.lire("record-" + numero, 0)) || 0;
+      if (!perso || mieux(valeur, perso)) memo.ecrire("record-" + numero, valeur);
+      const u = this.url({ action: "score", case: String(numero), valeur: String(valeur), sens });
+      if (u && !this.test() && location.protocol !== "file:") { try { fetch(u, { mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) { } }
+      const montrer = (ref) => { p.textContent = (!ref || mieux(valeur, ref) || valeur === ref && !perso) ? "🎉 Nouveau record !" : `🏆 Record à battre : ${format(ref)}`; };
+      montrer(perso || 0);
+      this.lire().then(g => { const v = Number(g[String(numero)]); const ref = isFinite(v) && v > 0 ? (perso ? (mieux(v, perso) ? v : perso) : v) : perso; montrer(ref); });
+      return p;
+    }
+  };
   function alea(graine) { let s = graine >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
   function melanger(tab, r) { for (let i = tab.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [tab[i], tab[j]] = [tab[j], tab[i]]; } return tab; }
   // jeux à terminer pour débloquer « Je tente ma chance » (les cases sans jeu : bouton actif tout de suite)
@@ -270,7 +297,7 @@
     function terminer() {
       enJeu = false; meilleur = Math.max(meilleur, score);
       const resultat = [el("p", { class: "at-titre" }, `Score : ${score}`), el("p", {}, score >= 30 ? "Livraison réceptionnée sans réserve. Bravo !" : score >= 15 ? "Belle tournée ! Encore un effort pour battre le Père Noël." : "Le traîneau a eu un peu de retard… On rejoue ?"),
-        el("p", { class: "c-petit" }, `Meilleur score : ${meilleur}`),
+        score > 0 ? records.ligne(numero, score, "max", n => String(n)) : el("p", { class: "c-petit" }, `Meilleur score : ${meilleur}`),
         el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton", onclick: () => demarrer() }, "Rejouer"), el("button", { type: "button", class: "c-bouton secondaire", onclick: () => plein() }, "⛶ Plein écran")])];
       // fin de partie du grand final : le Père Noël et ses vœux
       if (J.fin && (J.fin.pere || J.fin.voeux)) {
@@ -627,29 +654,42 @@
 
     /* Les 7 erreurs : deux images, on clique sur les différences */
     erreurs(c, numero) {
-      const D = c.differences || [], trouvees = new Set(), R = c.rayon || 6;
+      const D = c.differences || [], trouvees = new Set(), R = c.rayon || 6, PENALITE = c.penaliteIndice ?? 10;
       const info = el("p", { class: "c-compteur", "aria-live": "polite" }, `0 / ${D.length} différence trouvée`);
+      // chronomètre : démarre au premier clic sur une image, sans limite de temps ; chaque indice ajoute quelques secondes
+      const chrono = el("p", { class: "er-chrono", "aria-live": "off" }, "⏱ 0:00");
+      let debut = 0, bonus = 0, tic = null, finale = 0;
+      const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      const duree = (s) => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+      const ecoule = () => debut ? (performance.now() - debut) / 1000 + bonus : bonus;
+      const majChrono = () => { if (!chrono.isConnected && debut) { clearInterval(tic); return; } chrono.textContent = "⏱ " + mmss(finale || ecoule()); };
+      const demarrer = () => { if (debut || finale) return; debut = performance.now(); tic = setInterval(majChrono, 250); };
       const fin = el("div", { "aria-live": "polite" });
       const marques = [[], []];
       const image = (src, n) => {
         const cadre = el("div", { class: "er-image" }, el("img", { src, alt: n ? "Image modifiée" : "Image originale", draggable: "false" }));
         D.forEach((d, k) => { const m = el("span", { class: "er-marque", style: `left:${d.x}%;top:${d.y}%` }); cadre.appendChild(m); marques[n][k] = m; });
         cadre.addEventListener("click", (e) => {
+          if (finale) return; demarrer();
           const r = cadre.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
           const k = D.findIndex((d, i) => !trouvees.has(i) && Math.hypot(d.x - x, (d.y - y) * r.height / r.width) < R);
           if (k < 0) { cadre.classList.remove("rate"); void cadre.offsetWidth; cadre.classList.add("rate"); return; }
           trouvees.add(k); marques.forEach(m => m[k].classList.add("vu"));
           info.textContent = `${trouvees.size} / ${D.length} différence${trouvees.size > 1 ? "s" : ""} trouvée${trouvees.size > 1 ? "s" : ""}`;
-          if (trouvees.size === D.length) { fin.replaceChildren(bravo("Bravo, œil de lynx ! Les 7 erreurs sont trouvées.")); participer(numero, { type: "erreurs" }); }
+          if (trouvees.size === D.length) {
+            finale = Math.max(1, Math.round(ecoule())); clearInterval(tic); majChrono(); chrono.classList.add("fini");
+            fin.replaceChildren(bravo(`Bravo, œil de lynx ! Les 7 erreurs trouvées en ${duree(finale)}.`), records.ligne(numero, finale, "min", duree));
+            participer(numero, { type: "erreurs", secondes: finale });
+          }
         });
         return cadre;
       };
-      const indice = el("button", { type: "button", class: "c-bouton secondaire" }, "Un indice");
-      indice.addEventListener("click", () => { const k = D.findIndex((d, i) => !trouvees.has(i)); if (k < 0) return; marques.forEach(m => { m[k].classList.remove("indice"); void m[k].offsetWidth; m[k].classList.add("indice"); }); });
+      const indice = el("button", { type: "button", class: "c-bouton secondaire", title: `Chaque indice ajoute ${PENALITE} secondes au chrono` }, `Un indice (+${PENALITE} s)`);
+      indice.addEventListener("click", () => { const k = D.findIndex((d, i) => !trouvees.has(i)); if (k < 0 || finale) return; demarrer(); bonus += PENALITE; majChrono(); marques.forEach(m => { m[k].classList.remove("indice"); void m[k].offsetWidth; m[k].classList.add("indice"); }); });
       const zone = el("div", { class: "c-erreurs" }, [image(c.imageA, 0), image(c.imageB, 1)]);
       const agrandir = el("button", { type: "button", class: "c-bouton secondaire" }, "⛶ Agrandir");
       agrandir.addEventListener("click", () => agrandirZone(zone));
-      return { gauche: [...paragraphes(c.description), info, el("div", { class: "c-actions" }, [agrandir, indice]), fin], droite: zone };
+      return { gauche: [...paragraphes(c.description), chrono, info, el("div", { class: "c-actions" }, [agrandir, indice]), fin], droite: zone };
     },
 
     /* Message codé : roue de César */
@@ -859,6 +899,39 @@
       return { gauche: [revoir], droite: el("div", { class: "fn-zone" }, [ruban, jeu]) };
     },
 
+    /* Sapin des vœux : un vœu tiré au dé, signé à la main, accroché dans le grand sapin du village */
+    voeux(c, numero) {
+      const V = c.voeux || [], MAX = c.signatureMax || 30;
+      const S = window.AventVoeux;   // fourni par moteur.js (étoiles du sapin, envoi au Google Sheet)
+      const deja = S ? S.monVoeu() : null;
+      let k = deja ? deja.v : Math.floor(Math.random() * V.length);
+      const texte = el("p", { class: "vx-texte", "aria-live": "polite" });
+      const afficherVoeu = (anime) => { texte.textContent = `« ${V[k]} »`; if (anime) { texte.classList.remove("tire"); void texte.offsetWidth; texte.classList.add("tire"); } };
+      afficherVoeu(false);
+      const de = el("button", { type: "button", class: "c-bouton secondaire vx-de" }, "🎲 Un autre vœu");
+      de.addEventListener("click", () => { if (V.length < 2) return; let n; do { n = Math.floor(Math.random() * V.length); } while (n === k); k = n; afficherVoeu(true); });
+      const signature = el("input", { type: "text", class: "vx-signature", maxlength: String(MAX), placeholder: "Votre signature (ex. Julie, Pessac)", "aria-label": "Votre signature, facultative", autocomplete: "off", value: deja ? deja.s : "" });
+      const accrocher = el("button", { type: "button", class: "c-bouton vx-accrocher" }, deja ? "⭐ Mettre à jour mon vœu" : "⭐ Accrocher mon vœu dans le sapin");
+      const retour = el("p", { class: "c-retour vx-retour", "aria-live": "polite" });
+      const papier = el("div", { class: "vx-papier" }, [el("p", { class: "vx-titre" }, "✨ Mes vœux pour 2027"), texte, de,
+        el("label", { class: "vx-signe" }, [el("span", {}, "Signé :"), signature]), accrocher, retour]);
+      const nb = el("p", { class: "vx-nb" });
+      const majNb = () => { const n = S ? S.nombre() : 0; nb.textContent = n ? `⭐ ${n} vœu${n > 1 ? "x" : ""} brille${n > 1 ? "nt" : ""} déjà dans le sapin` : "Soyez le premier à accrocher un vœu !"; };
+      majNb();
+      accrocher.addEventListener("click", () => {
+        const sig = S ? S.nettoyer(signature.value, MAX) : signature.value.trim().slice(0, MAX);
+        if (sig === null) { retour.textContent = "Cette signature n'est pas acceptée : indiquez simplement votre prénom et votre agence."; signature.focus(); return; }
+        signature.value = sig;
+        if (S) S.accrocher({ v: k, s: sig, texte: V[k] }, accrocher);
+        accrocher.textContent = "⭐ Mettre à jour mon vœu";
+        papier.classList.add("accroche");
+        retour.textContent = "Merci ! Votre vœu brille dans le sapin ⭐ Fermez la carte pour le voir.";
+        majNb();
+        participer(numero, { type: "voeux" });
+      });
+      return { gauche: [...paragraphes(c.description), nb], droite: el("div", { class: "c-voeux" }, papier) };
+    },
+
     /* Coffre-fort : 3 chiffres à trouver grâce aux indices (déduction) */
     coffre(c, numero) {
       const N = String(c.code).length, val = Array(N).fill(0);
@@ -948,7 +1021,7 @@
               else { info.textContent = `Terminé ! ${etoiles} étoile${etoiles > 1 ? "s" : ""} sur ${M.length * 3}`; fin.replaceChildren(bravo(etoiles >= M.length * 2 ? "Œil de lynx ! Bravo." : "Bien joué !")); participer(numero, { type: "zoom", etoiles }); }
             } else {
               b.disabled = true; b.classList.add("faux");
-              if (niv < NIV.length - 1) { niv++; zoomer(); retour.textContent = "Raté… on dézoome un peu !"; }
+              if (niv < NIV.length - 1) { niv++; zoomer(); retour.textContent = NIV[niv] < NIV[niv - 1] ? "Raté… on dézoome un peu !" : "Raté… essayez encore !"; }
             }
           });
           return b;
@@ -1088,7 +1161,7 @@
         ecran.replaceChildren(el("div", { class: "mt-resultat" }, [
           el("p", { class: "mt-score" }, [el("strong", {}, String(pulls)), ` pull${pulls > 1 ? "s" : ""} en ${D} secondes`]),
           el("p", { class: "mt-titre" }, titre),
-          el("p", { class: "mt-record" }, pulls >= meilleur && pulls > 0 ? "🏆 Nouveau record personnel !" : `Votre record : ${meilleur} pulls`),
+          pulls > 0 ? records.ligne(numero, pulls, "max", n => `${n} pull${n > 1 ? "s" : ""}`) : el("p", { class: "mt-record" }, `Votre record : ${meilleur} pulls`),
           rejouer]));
         ecran.classList.add("res"); ecran.hidden = false; rejouer.focus();   // la Mère Noël reste visible, ravie
         fin.replaceChildren(bravo(c.bravo || "Bravo ! La Mère Noël vous remercie."));
@@ -1298,6 +1371,7 @@
       if (t === "texte" || t === "regions") return ["💡", "Le saviez-vous ?", "p-savoir"];
       if (t === "citation") return ["✍️", "Pensée du jour", "p-savoir"];
       if (t === "excuses" || t === "carte") return ["💌", "À partager", "p-partage"];
+      if (t === "voeux") return ["⭐", "Vœux 2027", "p-final"];
       if (t === "lien") return ["🎵", "À écouter", "p-partage"];
       return ["🎮", "Jeu", "p-jeu"];
     }
