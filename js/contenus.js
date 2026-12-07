@@ -189,6 +189,20 @@
 
   /* Records anonymes : le meilleur score de tout le groupe (script Google), sinon le record personnel.
      sens = "max" (plus c'est haut, mieux c'est) ou "min" (temps : plus c'est court, mieux c'est). */
+  /* Porte ronde de chambre forte posée sur l'ouverture de l'illustration (S.porte = [centreX %, centreY %, diamètre en % de la largeur]) */
+  function coffreRond(S, molettes) {
+    const [cx, cy, d] = S.porte || [54.7, 51, 88.5];
+    const rivets = Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8; return `<circle cx="${(50 + 45.5 * Math.cos(a)).toFixed(2)}" cy="${(50 + 45.5 * Math.sin(a)).toFixed(2)}" r="1.5"/>`; }).join("");
+    const deco = el("span", { class: "cfr-deco", "aria-hidden": "true", html: `<svg viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="49" fill="none" stroke="#b98a3e" stroke-width="2.4"/><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(30,36,60,.35)" stroke-width="1"/>
+      <g fill="#d9b25f" stroke="#7a5420" stroke-width=".35">${rivets}</g>
+      <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/>
+      <rect x="1.5" y="34" width="5" height="9" rx="1.5" fill="#c99b45"/><rect x="1.5" y="57" width="5" height="9" rx="1.5" fill="#c99b45"/></svg>` });
+    const porte = el("div", { class: "cfr-porte", style: `left:${cx - d / 2}%;width:${d}%;top:calc(${cy}% - ${d / 2 * 1.5}%)` },
+      [deco, el("div", { class: "cfr-face" }, [el("span", { class: "cf-volant", "aria-hidden": "true" }), molettes])]);
+    return el("div", { class: "cf-coffre cf-rond" }, [el("img", { class: "cfr-scene", src: S.image, alt: S.alt || "", draggable: "false" }), porte]);
+  }
+
   const records = {
     groupe: null, promesse: null,
     test() { const q = location.search; return document.documentElement.classList.contains("admin") || /[?&](admin|demo|jour)\b/.test(q) || /^#(demo|admin)$/.test(location.hash); },
@@ -1004,7 +1018,8 @@
         chiffres.push(aff);
         molettes.appendChild(el("div", { class: "cf-molette" }, [haut, aff, bas]));
       }
-      const porte = el("div", { class: "cf-coffre" }, [
+      const S = c.surprise;
+      const porte = S ? coffreRond(S, molettes) : el("div", { class: "cf-coffre" }, [
         el("div", { class: "cf-interieur", html: `<svg viewBox="0 0 120 100" aria-hidden="true">
           <g class="cf-etincelles" fill="#fff6c8"><path d="M14 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M104 14l1.6 4.8 4.8 1.6-4.8 1.6-1.6 4.8-1.6-4.8-4.8-1.6 4.8-1.6z"/><path d="M96 52l1.2 3.6 3.6 1.2-3.6 1.2-1.2 3.6-1.2-3.6-3.6-1.2 3.6-1.2z"/></g>
           <rect x="20" y="52" width="44" height="38" rx="3" fill="#c0392b"/><rect x="17" y="44" width="50" height="11" rx="3" fill="#a52d22"/>
@@ -1023,13 +1038,15 @@
           fin.replaceChildren(bravo("Clic ! Le coffre s'ouvre. Bravo, les cadeaux sont sauvés !"), el("p", { class: "c-petit" }, c.explication || ""));
           participer(numero, { type: "coffre", essais: essais + 1 });
           if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, t, "min", duree)); }
+          if (S) setTimeout(() => { boite.classList.add("revele"); porte.classList.add("revele"); }, 1350);
         } else {
           essais++; porte.classList.remove("refus"); void porte.offsetWidth; porte.classList.add("refus");
           retour.textContent = essais >= 3 ? `Toujours fermé… Indice : le premier chiffre est ${String(c.code)[0]}.` : "Le coffre reste fermé. Relisez bien les indices !";
         }
       });
+      const boite = el("div", { class: "c-coffre" + (S ? " rond" : "") });
       return { gauche: [...paragraphes(c.description), fin],
-               droite: el("div", { class: "c-coffre" }, [el("div", { class: "cf-col" }, [el("p", { class: "cf-titre" }, "Les notes du lutin"), indices]), el("div", { class: "cf-col cf-droite" }, [porte, ouvrir, retour])]) };
+               droite: boite.replaceChildren(...[el("div", { class: "cf-col" }, [el("p", { class: "cf-titre" }, "Les notes du lutin"), indices]), el("div", { class: "cf-col cf-droite" }, [porte, ouvrir, retour])]) || boite };
     },
 
     /* Cartes à retourner : « Noël dans nos régions » */

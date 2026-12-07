@@ -282,6 +282,7 @@ window.AVENT_CONFIG = {
           { essai: "065", texte: "Aucun chiffre n'est bon." },
           { essai: "791", texte: "Un chiffre est bon mais mal placé." }
         ],
+        surprise: { image: "assets/jeux/coffre-lutins.webp", alt: "Dans le coffre ouvert, un lutin dort dans un carton et un autre, les joues pleines, tient une assiette de biscuits vide." },
         explication: "Le code était 278. Le 7 est le seul chiffre commun à 176, 754 et 791 : il est au milieu. 820 donne le 2 et le 8, qu'on place dans le seul ordre possible."
       } },
     { numero: 12, date: "2026-12-12", ouverture: {type: "fenetre",x: 440,y: 260,l: 33,h: 40},
