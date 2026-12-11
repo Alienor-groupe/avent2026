@@ -330,7 +330,7 @@
     // J.objets (facultatif) : [{ k, image, pts, p (probabilité), texte (message au contact), temps (secondes en plus), rare (halo doré) }]
     (J.objets || []).forEach(o => { if (o.image) { const i = new Image(); i.src = o.image; imgs[o.k] = i; } });
     let W = 0, H = 0, hotteX = 0.5, objets = [], score = 0, t0 = 0, dernier = 0, enJeu = false, prochain = 0, meilleur = 0, bonusTemps = 0;
-    function taille() { const r = zone.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; toile.width = W * d; toile.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function taille() { const r = zone.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; toile.width = W * d; toile.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function plein() { agrandirZone(zone, taille); }
     if (window.ResizeObserver) new ResizeObserver(() => { if (!zone.isConnected) return; taille(); if (!enJeu) image(performance.now()); }).observe(zone);   // rotation, fenêtre redimensionnée : jamais d'image déformée
     const TYPES = (J.objets && J.objets.length) ? J.objets : [{ k: "casque", pts: 2, p: 0.3 }, { k: "cadeau", pts: 1, p: 0.3 }, { k: "sucre", pts: 1, p: 0.22 }, { k: "charbon", pts: -3, p: 0.18 }];
@@ -360,14 +360,16 @@
       ctx.fillStyle = "#c0392b"; ctx.fillRect(x - w / 2 - 3, y - h / 2 - 6, w + 6, 9);
       return { x, y, w };
     }
+    let hudScore = "", hudTemps = "";
     function image(t) {
+      if (!zone.isConnected) { enJeu = false; document.body.classList.remove("jeu-actif"); return; }
       ctx.clearRect(0, 0, W, H);
       if (!fond || fond.H !== H) { fond = ctx.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, "#14305a"); fond.addColorStop(1, "#2c5a8c"); fond.H = H; }
       ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#eef4fb"; ctx.beginPath(); ctx.ellipse(W / 2, H + H * 0.05, W * 0.75, H * 0.12, 0, 0, 7); ctx.fill();
       const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t;
       const ecoule = (t - t0) / 1000, reste = Math.max(0, DUREE + bonusTemps - ecoule);
-      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(21, W * 0.035)) * (ty.taille || 1) * (J.tailleObjets || 1); const rythme = 1 + Math.min(1, ecoule / DUREE) * 0.6; objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.42 + Math.random() * 0.18) * rythme, g: H * 0.55 * rythme, s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2.4 }); prochain = t + Math.max(240, 430 - ecoule * 7) * (0.8 + Math.random() * 0.4); }
+      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(21, W * 0.035)) * (ty.taille || 1) * (J.tailleObjets || 1); const pr = Math.min(1, ecoule / DUREE), rythme = 1 + 0.95 * Math.pow(pr, 1.7); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.30 + Math.random() * 0.12) * rythme, g: H * 0.40 * rythme, s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2.4 }); prochain = t + (560 - 320 * Math.pow(pr, 1.3)) * (0.8 + Math.random() * 0.4); }   // départ tranquille, accélération surtout sur la fin
       hotteAff += (hotteX - hotteAff) * (1 - Math.exp(-dt * 28));   // la hotte glisse, sans à-coups
       const h = dessinerHotte();
       objets = objets.filter(o => {
@@ -377,8 +379,9 @@
       });
       eclats.forEach(e => { e.a -= dt * 1.6; ctx.globalAlpha = Math.max(0, e.a); ctx.fillStyle = e.c; ctx.font = "700 16px Open Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(e.txt, e.x, e.y - (1 - e.a) * 30); ctx.globalAlpha = 1; });
       eclats = eclats.filter(e => e.a > 0);
-      hud.querySelector(".at-score").textContent = "Score : " + score;
-      hud.querySelector(".at-temps").textContent = (enJeu ? Math.ceil(reste) : DUREE) + " s";
+      const sc = "Score : " + score, tp = (enJeu ? Math.ceil(reste) : DUREE) + " s";
+      if (sc !== hudScore) { hudScore = sc; hud.querySelector(".at-score").textContent = sc; }
+      if (tp !== hudTemps) { hudTemps = tp; hud.querySelector(".at-temps").textContent = tp; }
       if (enJeu && reste <= 0) terminer();
       if (enJeu || eclats.length) requestAnimationFrame(image);
     }
@@ -388,9 +391,9 @@
       const txt = t.temps ? (t.texte || "+" + t.temps + " s") : pts > 0 ? (t.texte ? t.texte + " +" + pts : "+" + pts) : (t.texte || J.malus || "Réserve ! ") + " " + pts;
       eclats.push({ x: o.x, y: o.y, a: 1, txt: txt.replace(/\s+/g, " "), c: t.temps ? "#9fe3ff" : pts > 0 ? "#ffe08a" : "#ff8a7a" });
     }
-    function demarrer() { taille(); zone.classList.remove("fini"); accueil.hidden = true; objets = []; score = 0; eclats = []; bonusTemps = 0; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
+    function demarrer() { taille(); zone.classList.remove("fini"); document.body.classList.add("jeu-actif"); accueil.hidden = true; objets = []; score = 0; eclats = []; bonusTemps = 0; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
     function terminer() {
-      enJeu = false; meilleur = Math.max(meilleur, score); objets = []; zone.classList.add("fini"); requestAnimationFrame(image);   // fond propre, sans objets figés
+      enJeu = false; document.body.classList.remove("jeu-actif"); meilleur = Math.max(meilleur, score); objets = []; zone.classList.add("fini"); requestAnimationFrame(image);   // fond propre, sans objets figés
       const resultat = [el("p", { class: "at-titre" }, `Score : ${score}`), el("p", {}, score >= 30 ? "Livraison réceptionnée sans réserve. Bravo !" : score >= 15 ? "Belle tournée ! Encore un effort pour battre le Père Noël." : "Le traîneau a eu un peu de retard… On rejoue ?"),
         score > 0 ? records.ligne(numero, score, "max", n => String(n)) : el("p", { class: "c-petit" }, `Meilleur score : ${meilleur}`),
         el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton at-jouer", onclick: () => demarrer() }, "Rejouer")])];

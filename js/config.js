@@ -496,7 +496,7 @@ window.AVENT_CONFIG = {
         titre: "Joyeuses fêtes !",
         images: ["assets/personnages/pere-noel-sourire.webp", "assets/personnages/pere-noel-clin.webp"],
         voeux: "Joyeuses fêtes et très belle année 2027 ! Rendez-vous l'année prochaine au village.",
-        jeu: { titre: "Attrape-cadeaux", duree: 30, tailleObjets: 1.4,
+        jeu: { titre: "Attrape-cadeaux", duree: 35, tailleObjets: 1.4,
                sprites: { hotte: "assets/jeux/hotte.webp" },
                // k : nom · pts : points · p : fréquence · texte : message au contact · temps : secondes en plus · rare : halo doré · taille : échelle
                objets: [
