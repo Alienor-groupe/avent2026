@@ -293,7 +293,7 @@
       const im = imgs[o.t.k];
       if (im && im.complete && im.naturalWidth) {
         const k = 2 * s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-        if (o.t.rare) { ctx.shadowColor = "rgba(255, 214, 102, .95)"; ctx.shadowBlur = 18 + 8 * Math.sin(performance.now() / 120); }
+        if (o.t.rare) { const rg = s * (1.7 + .25 * Math.sin(performance.now() / 120)), gl = ctx.createRadialGradient(0, 0, s * .3, 0, 0, rg); gl.addColorStop(0, "rgba(255, 214, 102, .75)"); gl.addColorStop(1, "rgba(255, 214, 102, 0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, rg, 0, 7); ctx.fill(); }
         ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return;
       }
       if (o.t.k === "casque") { ctx.fillStyle = "#f7f4ec"; ctx.beginPath(); ctx.arc(0, s * 0.2, s * 0.8, Math.PI, 0); ctx.fill(); ctx.fillRect(-s, s * 0.15, s * 2, s * 0.28); ctx.fillStyle = "#d9d2c2"; ctx.fillRect(-s * 0.12, -s * 0.6, s * 0.24, s * 0.8); ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(s * 0.45, -s * 0.35, s * 0.18, 0, 7); ctx.fill(); }
@@ -302,8 +302,9 @@
       else { ctx.fillStyle = "#2b2626"; ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.lineTo(-s * 0.4, -s * 0.7); ctx.lineTo(s * 0.5, -s * 0.6); ctx.lineTo(s * 0.85, s * 0.1); ctx.lineTo(s * 0.3, s * 0.7); ctx.lineTo(-s * 0.6, s * 0.55); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-s * 0.22, -s * 0.1, s * 0.13, 0, 7); ctx.arc(s * 0.22, -s * 0.1, s * 0.13, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, s * 0.35, s * 0.18, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
       ctx.restore();
     }
+    let hotteAff = 0.5, fond = null;
     function dessinerHotte() {
-      const w = Math.min(120, W * 0.2), h = w * 0.55, x = hotteX * W, y = H - h * 0.6 - 8;
+      const w = Math.min(120, W * 0.2), h = w * 0.55, x = hotteAff * W, y = H - h * 0.6 - 8;
       if (imgs.hotte && imgs.hotte.complete && imgs.hotte.naturalWidth) { const hh = w * imgs.hotte.naturalHeight / imgs.hotte.naturalWidth; ctx.drawImage(imgs.hotte, x - w / 2, H - hh - 6, w, hh); return { x, y: H - hh * 0.82, w: w * 0.8 }; }
       ctx.fillStyle = "#9a6a3a"; ctx.beginPath(); ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x + w / 2, y - h / 2); ctx.lineTo(x + w * 0.4, y + h / 2); ctx.lineTo(x - w * 0.4, y + h / 2); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "#7a4f28"; ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - w / 2 + i * w / 4, y - h / 2); ctx.lineTo(x - w * 0.4 + i * w * 0.2, y + h / 2); ctx.stroke(); }
@@ -312,15 +313,17 @@
     }
     function image(t) {
       ctx.clearRect(0, 0, W, H);
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14305a"); g.addColorStop(1, "#2c5a8c"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (!fond || fond.H !== H) { fond = ctx.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, "#14305a"); fond.addColorStop(1, "#2c5a8c"); fond.H = H; }
+      ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#eef4fb"; ctx.beginPath(); ctx.ellipse(W / 2, H + H * 0.05, W * 0.75, H * 0.12, 0, 0, 7); ctx.fill();
       const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t;
       const ecoule = (t - t0) / 1000, reste = Math.max(0, DUREE + bonusTemps - ecoule);
-      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(26, W * 0.035)) * (ty.taille || 1) * (J.tailleObjets || 1); objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.28 + Math.random() * 0.2 + ecoule / DUREE * 0.35), s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2 }); prochain = t + 520 - Math.min(260, ecoule * 9); }
+      if (enJeu && t > prochain) { const ty = tirerType(), s = Math.max(14, Math.min(21, W * 0.035)) * (ty.taille || 1) * (J.tailleObjets || 1); const rythme = 1 + Math.min(1, ecoule / DUREE) * 0.6; objets.push({ t: ty, x: s + Math.random() * (W - 2 * s), y: -s, v: H * (0.42 + Math.random() * 0.18) * rythme, g: H * 0.55 * rythme, s, r: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 2.4 }); prochain = t + Math.max(240, 430 - ecoule * 7) * (0.8 + Math.random() * 0.4); }
+      hotteAff += (hotteX - hotteAff) * (1 - Math.exp(-dt * 28));   // la hotte glisse, sans à-coups
       const h = dessinerHotte();
       objets = objets.filter(o => {
-        o.y += o.v * dt; o.r += o.vr * dt; dessinerObjet(o);
-        if (o.y > h.y - 10 && o.y < h.y + 20 && Math.abs(o.x - h.x) < h.w / 2) { score = Math.max(0, score + (o.t.pts || 0)); if (o.t.temps) bonusTemps += o.t.temps; flash(o); return false; }
+        const y0 = o.y; o.v += (o.g || 0) * dt; o.y += o.v * dt; o.r += o.vr * dt; dessinerObjet(o);   // chute accélérée, comme un vrai objet qui tombe
+        if (o.y > h.y - 10 && y0 < h.y + 20 && Math.abs(o.x - h.x) < h.w / 2) { score = Math.max(0, score + (o.t.pts || 0)); if (o.t.temps) bonusTemps += o.t.temps; flash(o); return false; }
         return o.y < H + 40;
       });
       eclats.forEach(e => { e.a -= dt * 1.6; ctx.globalAlpha = Math.max(0, e.a); ctx.fillStyle = e.c; ctx.font = "700 16px Open Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(e.txt, e.x, e.y - (1 - e.a) * 30); ctx.globalAlpha = 1; });
@@ -965,7 +968,7 @@
       return { gauche: [revoir], droite: el("div", { class: "fn-zone" }, [ruban, jeu]) };
     },
 
-    /* Sapin des vœux : un vœu tiré au dé, signé à la main, accroché dans le grand sapin du village */
+    /* Sapin des vœux : une seule étiquette épurée au centre (le vœu, le dé, la signature, un bouton) et une ligne discrète des vœux des collègues */
     voeux(c, numero) {
       const V = c.voeux || [], MAX = c.signatureMax || 30;
       const S = window.AventVoeux;   // fourni par moteur.js (étoiles du sapin, envoi au Google Sheet)
@@ -974,28 +977,96 @@
       const texte = el("p", { class: "vx-texte", "aria-live": "polite" });
       const afficherVoeu = (anime) => { texte.textContent = `« ${V[k]} »`; if (anime) { texte.classList.remove("tire"); void texte.offsetWidth; texte.classList.add("tire"); } };
       afficherVoeu(false);
-      const de = el("button", { type: "button", class: "c-bouton secondaire vx-de" }, "🎲 Un autre vœu");
-      de.addEventListener("click", () => { if (V.length < 2) return; let n; do { n = Math.floor(Math.random() * V.length); } while (n === k); k = n; afficherVoeu(true); });
-      const signature = el("input", { type: "text", class: "vx-signature", maxlength: String(MAX), placeholder: "Votre signature (ex. Julie, Pessac)", "aria-label": "Votre signature, facultative", autocomplete: "off", value: deja ? deja.s : "" });
-      const accrocher = el("button", { type: "button", class: "c-bouton vx-accrocher" }, deja ? "⭐ Mettre à jour mon vœu" : "⭐ Accrocher mon vœu dans le sapin");
+      // le dé : un vrai petit dé en 3D qui roule, pendant que les vœux défilent puis ralentissent jusqu'au tirage
+      const POINTS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+      const ANGLES = { 1: [0, 0], 2: [0, -90], 3: [0, 180], 4: [0, 90], 5: [-90, 0], 6: [90, 0] };
+      const cube = el("span", { class: "vx-cube" }, [1, 2, 3, 4, 5, 6].map(n => el("span", { class: "vx-f vx-f" + n },
+        POINTS[n].map(c => el("i", { style: `grid-area:${Math.ceil(c / 3)}/${(c - 1) % 3 + 1}` })))));
+      let faceDe = 1 + Math.floor(Math.random() * 6), rx = ANGLES[faceDe][0], ry = ANGLES[faceDe][1];
+      const poserDe = () => { cube.style.transform = `rotateX(-16deg) rotateY(24deg) rotateX(${rx}deg) rotateY(${ry}deg)`; };
+      poserDe();
+      const de = el("button", { type: "button", class: "vx-de", "aria-label": "Tirer un autre vœu au dé" },
+        [el("span", { class: "vx-cube-boite", "aria-hidden": "true" }, cube), el("span", {}, "Tirer un autre vœu")]);
+      const vers = (a, cible, tours) => { const b = a + tours * 360; return b + (((cible - b) % 360) + 360) % 360; };
+      de.addEventListener("click", () => {
+        if (V.length < 2 || de.classList.contains("roule")) return;
+        let n; do { n = Math.floor(Math.random() * V.length); } while (n === k);
+        const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let f; do { f = 1 + Math.floor(Math.random() * 6); } while (f === faceDe); faceDe = f;
+        rx = vers(rx, ANGLES[f][0], 2); ry = vers(ry, ANGLES[f][1], 1); poserDe();
+        if (reduit) { k = n; afficherVoeu(true); return; }
+        de.classList.add("roule"); texte.classList.add("melange");
+        // les vœux défilent de plus en plus lentement, puis s'arrêtent sur le vœu tiré
+        const pas = [55, 60, 65, 75, 85, 100, 120, 150, 190];
+        let i = 0, j = k;
+        const suivant = () => {
+          if (i < pas.length) { do { j = (j + 1 + Math.floor(Math.random() * (V.length - 1))) % V.length; } while (j === n && V.length > 2); texte.textContent = `« ${V[j]} »`; setTimeout(suivant, pas[i++]); return; }
+          k = n; texte.classList.remove("melange"); afficherVoeu(true);
+          texte.classList.remove("eclat"); void texte.offsetWidth; texte.classList.add("eclat");
+          setTimeout(() => de.classList.remove("roule"), 200);
+        };
+        suivant();
+      });
+      const signature = el("input", { type: "text", class: "vx-signature", maxlength: String(MAX), placeholder: "Votre prénom et agence (facultatif)", "aria-label": "Votre signature : prénom et agence (facultatif)", autocomplete: "off", value: deja ? deja.s : "" });
+      const accrocher = el("button", { type: "button", class: "c-bouton vx-accrocher" }, deja ? "⭐ Mettre à jour mon vœu" : "⭐ Accrocher mon vœu");
       const retour = el("p", { class: "c-retour vx-retour", "aria-live": "polite" });
-      const papier = el("div", { class: "vx-papier" }, [el("p", { class: "vx-titre" }, "✨ Mes vœux pour 2027"), texte, de,
-        el("label", { class: "vx-signe" }, [el("span", {}, "Signé :"), signature]), accrocher, retour]);
-      const nb = el("p", { class: "vx-nb" });
-      const majNb = () => { const n = S ? S.nombre() : 0; nb.textContent = n ? `⭐ ${n} vœu${n > 1 ? "x" : ""} brille${n > 1 ? "nt" : ""} déjà dans le sapin` : "Soyez le premier à accrocher un vœu !"; };
-      majNb();
+      const etiquette = el("div", { class: "vx-etiquette" }, [el("span", { class: "vx-ruban", "aria-hidden": "true" }), el("div", { class: "vx-carton" }, [
+        el("span", { class: "vx-trou", "aria-hidden": "true" }),
+        el("p", { class: "vx-titre" }, "Mon vœu pour 2027"), texte, de, signature, accrocher, retour])]);
+      // après l'accrochage : l'étiquette est devenue une étoile
+      const voir = el("button", { type: "button", class: "c-bouton vx-voir" }, "⭐ Voir mon étoile dans le sapin");
+      voir.addEventListener("click", () => S && S.voirMonEtoile());
+      const modifier = el("button", { type: "button", class: "vx-modifier" }, "Modifier mon vœu");
+      const fait = el("div", { class: "vx-fait", hidden: "" }, [
+        el("span", { class: "vx-grande-etoile", "aria-hidden": "true" }, "⭐"),
+        el("p", { class: "vx-fait-titre" }, "Votre vœu brille dans le sapin !"),
+        el("p", { class: "vx-fait-voeu" }), voir, modifier]);
+      // une ligne discrète : le nombre de vœux, puis un vœu de collègue à la fois, en fondu
+      const nb = el("span", { class: "vx-nb" }), un = el("span", { class: "vx-un" });
+      const ligne = el("p", { class: "vx-ligne", "aria-live": "off" }, [nb, un]);
+      let L = [], iL = 0, minuteur = null;
+      function majLigne() {
+        const n = S ? S.nombre() : 0; L = S ? S.derniers(12) : [];
+        nb.textContent = n ? `⭐ ${n} vœu${n > 1 ? "x" : ""} brille${n > 1 ? "nt" : ""} déjà` : "⭐ Soyez le premier à accrocher un vœu !";
+        montrerUn(); ligne.hidden = false;
+      }
+      function montrerUn() {
+        if (!L.length) { un.textContent = ""; return; }
+        const d = L[iL % L.length]; iL++;
+        un.classList.remove("apparait"); void un.offsetWidth;
+        un.textContent = `${d.s} : « ${d.texte} »`; un.classList.add("apparait");
+      }
+      minuteur = setInterval(() => { if (!ligne.isConnected) { if (iL > 0) clearInterval(minuteur); return; } montrerUn(); }, 5000);
+      majLigne();
+      const scene = el("div", { class: "c-voeux" }, [etiquette, fait, ligne]);
+      // le cadre ne bouge jamais : la zone du vœu prend d'avance la hauteur du vœu le plus long
+      const caler = () => {
+        if (!texte.isConnected || !texte.offsetWidth) return;
+        const garde = texte.textContent; texte.style.minHeight = "0"; let h = 0;
+        V.forEach(v => { texte.textContent = `« ${v} »`; h = Math.max(h, texte.offsetHeight); });
+        texte.textContent = garde; texte.style.minHeight = h + "px";
+      };
+      requestAnimationFrame(() => requestAnimationFrame(caler));
+      window.addEventListener("resize", () => { if (!texte.isConnected) return; requestAnimationFrame(caler); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(caler));
+      const montrerFait = () => {
+        fait.querySelector(".vx-fait-voeu").textContent = `« ${V[k]} »` + (signature.value ? ` — ${signature.value}` : "");
+        etiquette.hidden = true; fait.hidden = false; fait.classList.remove("apparait"); void fait.offsetWidth; fait.classList.add("apparait");
+      };
+      modifier.addEventListener("click", () => { fait.hidden = true; etiquette.hidden = false; etiquette.classList.remove("envol"); retour.textContent = ""; });
       accrocher.addEventListener("click", () => {
         const sig = S ? S.nettoyer(signature.value, MAX) : signature.value.trim().slice(0, MAX);
         if (sig === null) { retour.textContent = "Cette signature n'est pas acceptée : indiquez simplement votre prénom et votre agence."; signature.focus(); return; }
-        signature.value = sig;
+        signature.value = sig; retour.textContent = "";
         if (S) S.accrocher({ v: k, s: sig, texte: V[k] }, accrocher);
         accrocher.textContent = "⭐ Mettre à jour mon vœu";
-        papier.classList.add("accroche");
-        retour.textContent = "Merci ! Votre vœu brille dans le sapin ⭐ Fermez la carte pour le voir.";
-        majNb();
         participer(numero, { type: "voeux" });
+        majLigne();
+        const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduit) montrerFait(); else { etiquette.classList.add("envol"); setTimeout(montrerFait, 900); }
       });
-      return { gauche: [...paragraphes(c.description), nb], droite: el("div", { class: "c-voeux" }, papier) };
+      if (deja) setTimeout(montrerFait, 0);
+      return { gauche: [...paragraphes(c.description)], droite: scene };
     },
 
     /* Coffre-fort : 3 chiffres à trouver grâce aux indices (déduction) */
