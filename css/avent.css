@@ -1974,3 +1974,7 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 .fn-revoir-lien { align-self: center; margin-top: 2px; border: 0; background: none; color: #f0cf7c; font: 600 13.5px var(--police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fn-revoir-lien:hover { color: #ffe3a3; }
 .fn-revoir-boite { justify-content: center; margin: 0 !important; }
+/* Pendant le jeu de la case 24 : le village derrière se met en pause et les flous coûteux sont coupés (jeu fluide) */
+.jeu-actif #scene, .jeu-actif #scene * { animation-play-state: paused !important; }
+.jeu-actif .profondeur { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(8, 20, 38, .35); }
+.jeu-actif .carte, .jeu-actif .dialogue { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
