@@ -472,8 +472,7 @@ window.AVENT_CONFIG = {
         type: "voeux",
         rubrique: "Avant les vacances",
         titre: "Le sapin des vœux",
-        description: "Avant les vacances, accrochez votre vœu pour 2027 dans le grand sapin du village : chaque vœu devient une étoile, que tout le monde peut lire.",
-        consigne: "Lancez le dé pour choisir votre vœu, signez-le, puis accrochez-le dans le sapin.",
+        description: "Chaque vœu devient une étoile du sapin.",
         // les vœux proposés (le même ordre doit figurer dans le script Google : on n'envoie que le numéro du vœu)
         voeux: [
           "Je vous souhaite à tous de belles fêtes et une très belle année 2027 !",
@@ -497,7 +496,6 @@ window.AVENT_CONFIG = {
         titre: "Joyeuses fêtes !",
         images: ["assets/personnages/pere-noel-sourire.webp", "assets/personnages/pere-noel-clin.webp"],
         voeux: "Joyeuses fêtes et très belle année 2027 ! Rendez-vous l'année prochaine au village.",
-        consigne: "Attrapez les bons objets avec la hotte, mais évitez les fiches de réserve !",
         jeu: { titre: "Attrape-cadeaux", duree: 30, tailleObjets: 1.4,
                sprites: { hotte: "assets/jeux/hotte.webp" },
                // k : nom · pts : points · p : fréquence · texte : message au contact · temps : secondes en plus · rare : halo doré · taille : échelle
@@ -511,7 +509,7 @@ window.AVENT_CONFIG = {
                  { k: "etoile",   image: "assets/jeux/at-etoile.webp",   pts: 5,  p: 0.05, rare: true, texte: "Étoile !" },
                  { k: "sablier",  image: "assets/jeux/at-sablier.webp",  pts: 0,  p: 0.05, temps: 3, texte: "+3 s" }
                ],
-               regle: "Attrapez casques, plans, mètres, briques et niveaux avec la hotte. Évitez les fiches de réserve ! ⭐ L'étoile vaut 5 points, ⏳ le sablier donne 3 secondes de plus." }
+               regle: "Attrapez les outils 🎁, évitez les réserves ❌", bonus: "⭐ +5 points · ⏳ +3 secondes" }
       } }
   ],
 

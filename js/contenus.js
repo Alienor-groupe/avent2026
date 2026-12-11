@@ -138,6 +138,7 @@
           memo.ecrire("email", mail); tickets.add(cas.numero); memo.ecrire("tickets", [...tickets]);
           window.AgoraAvent && window.AgoraAvent.suivi("participation", { numero: cas.numero });
           fait();
+          if (cas.numero === 24) setTimeout(finDeParcours, 1200);   // dernière participation : bravo + avis
         } catch (err) {
           erreur.textContent = "Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.";
           envoyer.disabled = false; envoyer.textContent = "Envoyer";
@@ -266,6 +267,51 @@
     return el("div", { class: "fn-pere fauteuil " + (cls || "") }, [el("img", { src: P.normal, alt: "Le Père Noël dans son fauteuil, une tasse de chocolat à la main" }),
       P.ferme && el("img", { src: P.ferme, alt: "", class: "fn-ferme" }), P.clin && el("img", { src: P.clin, alt: "", class: "fn-clin2" })]);
   }
+  /* Fin de parcours (dernière participation ou fin du jeu de la case 24) : bravo, rendez-vous le 4 janvier, avis en étoiles */
+  function finDeParcours() {
+    if (memo.lire("avis-vu", false) || document.querySelector(".fp-voile")) return;
+    memo.ecrire("avis-vu", true);
+    const fermer = () => { voile.classList.add("sort"); setTimeout(() => voile.remove(), 300); document.removeEventListener("keydown", echap); };
+    const echap = (e) => { if (e.key === "Escape") fermer(); };
+    const merci = el("p", { class: "fp-merci", "aria-live": "polite" });
+    const etoiles = el("div", { class: "fp-etoiles", role: "radiogroup", "aria-label": "Votre note, de 1 à 5 étoiles" });
+    const boutons = [1, 2, 3, 4, 5].map(n => {
+      const b = el("button", { type: "button", class: "fp-etoile", role: "radio", "aria-checked": "false", "aria-label": `${n} étoile${n > 1 ? "s" : ""} sur 5` }, "★");
+      b.addEventListener("mouseenter", () => boutons.forEach((x, i) => x.classList.toggle("survol", i < n)));
+      b.addEventListener("click", () => noter(n));
+      return b;
+    });
+    etoiles.addEventListener("mouseleave", () => boutons.forEach(x => x.classList.remove("survol")));
+    etoiles.append(...boutons);
+    function noter(n) {
+      boutons.forEach((x, i) => { x.classList.toggle("choisie", i < n); x.setAttribute("aria-checked", String(i === n - 1)); x.disabled = true; });
+      memo.ecrire("avis", n);
+      const cfg = window.AVENT_CONFIG || {}, test = document.documentElement.classList.contains("admin") || /[?&](admin|demo|jour)\b/.test(location.search);
+      if (cfg.envoiDirect && !test) {
+        let id = memo.lire("avis-id", ""); if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); memo.ecrire("avis-id", id); }
+        const url = cfg.envoiDirect + (cfg.envoiDirect.includes("?") ? "&" : "?") + new URLSearchParams({ action: "avis", n: String(n), id });
+        try { fetch(url, { method: "GET", mode: "no-cors", keepalive: true }).catch(() => {}); } catch (e) { }
+      }
+      merci.textContent = n >= 4 ? "Merci, ça nous fait très plaisir ! ✨" : "Merci pour votre avis, il nous aide à faire mieux l'an prochain.";
+      fin.textContent = "Fermer"; fin.focus();
+    }
+    const fin = el("button", { type: "button", class: "fp-plus-tard" }, "Plus tard");
+    fin.addEventListener("click", fermer);
+    const carte = el("div", { class: "fp-carte" }, [
+      el("button", { type: "button", class: "fp-fermer", "aria-label": "Fermer" }, "×"),
+      el("div", { class: "fp-icone", "aria-hidden": "true" }, "🎉"),
+      el("h2", { class: "fp-titre", id: "fp-titre" }, "Bravo, vous avez terminé le calendrier !"),
+      el("p", { class: "fp-rdv" }, ["Résultats du Grand jeu de Noël", el("strong", {}, "lundi 4 janvier sur Agora")]),
+      el("div", { class: "fp-avis" }, [el("p", { class: "fp-question" }, "En attendant, ce calendrier vous a plu ?"), etoiles, el("p", { class: "fp-aide" }, "Un clic suffit, c'est anonyme."), merci]),
+      fin]);
+    carte.querySelector(".fp-fermer").addEventListener("click", fermer);
+    const voile = el("div", { class: "fp-voile", role: "dialog", "aria-modal": "true", "aria-labelledby": "fp-titre" }, carte);
+    voile.addEventListener("click", (e) => { if (e.target === voile) fermer(); });
+    document.addEventListener("keydown", echap);
+    (document.fullscreenElement || document.body).appendChild(voile);
+    requestAnimationFrame(() => boutons[0].focus({ preventScroll: true }));
+  }
+
   function attrape(J, numero) {
     const DUREE = J.duree || 30;
     const zone = el("div", { class: "c-attrape" });
@@ -273,18 +319,20 @@
     const hud = el("div", { class: "at-hud" }, [el("span", { class: "at-score" }, "Score : 0"), el("span", { class: "at-temps" }, DUREE + " s")]);
     const accueil = el("div", { class: "at-accueil" }, [
       el("p", { class: "at-titre" }, J.titre || "Attrape-cadeaux"),
-      el("p", {}, J.regle || "Attrapez casques, cadeaux et sucres d'orge avec la hotte. Évitez le charbon : c'est une réserve à la réception !"),
-      el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton", onclick: () => demarrer() }, "Jouer"),
-                                          el("button", { type: "button", class: "c-bouton secondaire", onclick: () => plein() }, "⛶ Plein écran")])
-    ]);
-    zone.append(toile, hud, accueil);
+      el("p", { class: "at-regle" }, J.regle || "Attrapez casques, cadeaux et sucres d'orge avec la hotte. Évitez le charbon : c'est une réserve à la réception !"),
+      J.bonus ? el("p", { class: "at-bonus" }, J.bonus) : null,
+      el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton at-jouer", onclick: () => demarrer() }, "Jouer")])
+    ].filter(Boolean));
+    const ecran = el("button", { type: "button", class: "at-plein", "aria-label": "Plein écran", title: "Plein écran", onclick: () => plein() }, "⛶");
+    zone.append(toile, hud, accueil, ecran);
     const ctx = toile.getContext("2d");
-    const imgs = {}; (J.sprites ? Object.entries(J.sprites) : []).forEach(([k, src]) => { const i = new Image(); i.src = src; imgs[k] = i; });
+    const imgs = {}; (J.sprites ? Object.entries(J.sprites) : []).forEach(([k, src]) => { const i = new Image(); i.onload = () => { if (!enJeu && W) image(performance.now()); }; i.src = src; imgs[k] = i; });
     // J.objets (facultatif) : [{ k, image, pts, p (probabilité), texte (message au contact), temps (secondes en plus), rare (halo doré) }]
     (J.objets || []).forEach(o => { if (o.image) { const i = new Image(); i.src = o.image; imgs[o.k] = i; } });
     let W = 0, H = 0, hotteX = 0.5, objets = [], score = 0, t0 = 0, dernier = 0, enJeu = false, prochain = 0, meilleur = 0, bonusTemps = 0;
     function taille() { const r = zone.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; toile.width = W * d; toile.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function plein() { agrandirZone(zone, taille); }
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!zone.isConnected) return; taille(); if (!enJeu) image(performance.now()); }).observe(zone);   // rotation, fenêtre redimensionnée : jamais d'image déformée
     const TYPES = (J.objets && J.objets.length) ? J.objets : [{ k: "casque", pts: 2, p: 0.3 }, { k: "cadeau", pts: 1, p: 0.3 }, { k: "sucre", pts: 1, p: 0.22 }, { k: "charbon", pts: -3, p: 0.18 }];
     const SOMME = TYPES.reduce((a, t) => a + (t.p || 0), 0) || 1;
     function tirerType() { let x = Math.random() * SOMME; for (const t of TYPES) { if ((x -= (t.p || 0)) <= 0) return t; } return TYPES[0]; }
@@ -306,6 +354,7 @@
     function dessinerHotte() {
       const w = Math.min(120, W * 0.2), h = w * 0.55, x = hotteAff * W, y = H - h * 0.6 - 8;
       if (imgs.hotte && imgs.hotte.complete && imgs.hotte.naturalWidth) { const hh = w * imgs.hotte.naturalHeight / imgs.hotte.naturalWidth; ctx.drawImage(imgs.hotte, x - w / 2, H - hh - 6, w, hh); return { x, y: H - hh * 0.82, w: w * 0.8 }; }
+      if (imgs.hotte && !imgs.hotte.complete) return { x, y, w };
       ctx.fillStyle = "#9a6a3a"; ctx.beginPath(); ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x + w / 2, y - h / 2); ctx.lineTo(x + w * 0.4, y + h / 2); ctx.lineTo(x - w * 0.4, y + h / 2); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "#7a4f28"; ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - w / 2 + i * w / 4, y - h / 2); ctx.lineTo(x - w * 0.4 + i * w * 0.2, y + h / 2); ctx.stroke(); }
       ctx.fillStyle = "#c0392b"; ctx.fillRect(x - w / 2 - 3, y - h / 2 - 6, w + 6, 9);
@@ -339,18 +388,19 @@
       const txt = t.temps ? (t.texte || "+" + t.temps + " s") : pts > 0 ? (t.texte ? t.texte + " +" + pts : "+" + pts) : (t.texte || J.malus || "Réserve ! ") + " " + pts;
       eclats.push({ x: o.x, y: o.y, a: 1, txt: txt.replace(/\s+/g, " "), c: t.temps ? "#9fe3ff" : pts > 0 ? "#ffe08a" : "#ff8a7a" });
     }
-    function demarrer() { taille(); accueil.hidden = true; objets = []; score = 0; eclats = []; bonusTemps = 0; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
+    function demarrer() { taille(); zone.classList.remove("fini"); accueil.hidden = true; objets = []; score = 0; eclats = []; bonusTemps = 0; enJeu = true; t0 = dernier = performance.now(); prochain = t0; requestAnimationFrame(image); }
     function terminer() {
-      enJeu = false; meilleur = Math.max(meilleur, score);
+      enJeu = false; meilleur = Math.max(meilleur, score); objets = []; zone.classList.add("fini"); requestAnimationFrame(image);   // fond propre, sans objets figés
       const resultat = [el("p", { class: "at-titre" }, `Score : ${score}`), el("p", {}, score >= 30 ? "Livraison réceptionnée sans réserve. Bravo !" : score >= 15 ? "Belle tournée ! Encore un effort pour battre le Père Noël." : "Le traîneau a eu un peu de retard… On rejoue ?"),
         score > 0 ? records.ligne(numero, score, "max", n => String(n)) : el("p", { class: "c-petit" }, `Meilleur score : ${meilleur}`),
-        el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton", onclick: () => demarrer() }, "Rejouer"), el("button", { type: "button", class: "c-bouton secondaire", onclick: () => plein() }, "⛶ Plein écran")])];
+        el("div", { class: "c-actions" }, [el("button", { type: "button", class: "c-bouton at-jouer", onclick: () => demarrer() }, "Rejouer")])];
       // fin de partie du grand final : le Père Noël et ses vœux
       if (J.fin && (J.fin.pere || J.fin.voeux)) {
         if (J.fin.voeux) resultat.splice(2, 0, el("p", { class: "at-voeux" }, J.fin.voeux));
         accueil.replaceChildren(el("div", { class: "at-fin" }, [J.fin.pere ? pereFauteuil(J.fin.pere, "at-pere") : null, el("div", { class: "at-fin-txt" }, resultat)]));
       } else accueil.replaceChildren(...resultat);
       accueil.hidden = false; participer(numero, { type: "attrape", score });
+      if (numero === 24) setTimeout(finDeParcours, 2200);   // fin du calendrier : bravo + avis
       if (document.fullscreenElement) { /* on reste en plein écran pour rejouer */ }
     }
     const deplacer = (clientX) => { const r = toile.getBoundingClientRect(); hotteX = Math.max(0.06, Math.min(0.94, (clientX - r.left) / r.width)); };
@@ -962,10 +1012,10 @@
     /* Grand final : le Père Noël, les vœux, et le jeu « Attrape-cadeaux » */
     final(c, numero) {
       // le jeu prend toute la largeur, avec un ruban doré au-dessus (les vœux s'écrivent dans le ciel à la fin de la cinématique)
-      const ruban = el("div", { class: "fn-ruban" }, el("span", {}, c.ruban || "✨ Joyeuses fêtes et très belle année 2027 ! ✨"));
+
       const jeu = attrape(c.jeu || {}, numero);   // fin de partie sobre : score + Rejouer (les vœux sont dans la cinématique)
-      const revoir = el("button", { type: "button", class: "c-bouton fn-revoir", onclick: () => document.dispatchEvent(new CustomEvent("avent:revoir-final")) }, "✨ Revoir le final");
-      return { gauche: [revoir], droite: el("div", { class: "fn-zone" }, [ruban, jeu]) };
+      const revoir = el("button", { type: "button", class: "fn-revoir-lien", onclick: () => document.dispatchEvent(new CustomEvent("avent:revoir-final")) }, "✨ Revoir le film");
+      return { gauche: [el("div", { class: "c-actions fn-revoir-boite" }, revoir)], droite: el("div", { class: "fn-zone" }, [jeu]) };
     },
 
     /* Sapin des vœux : une seule étiquette épurée au centre (le vœu, le dé, la signature, un bouton) et une ligne discrète des vœux des collègues */
@@ -986,7 +1036,7 @@
       const poserDe = () => { cube.style.transform = `rotateX(-16deg) rotateY(24deg) rotateX(${rx}deg) rotateY(${ry}deg)`; };
       poserDe();
       const de = el("button", { type: "button", class: "vx-de", "aria-label": "Tirer un autre vœu au dé" },
-        [el("span", { class: "vx-cube-boite", "aria-hidden": "true" }, cube), el("span", {}, "Tirer un autre vœu")]);
+        [el("span", { class: "vx-cube-boite", "aria-hidden": "true" }, cube), el("span", {}, "Un autre")]);
       const vers = (a, cible, tours) => { const b = a + tours * 360; return b + (((cible - b) % 360) + 360) % 360; };
       de.addEventListener("click", () => {
         if (V.length < 2 || de.classList.contains("roule")) return;
@@ -1007,14 +1057,14 @@
         };
         suivant();
       });
-      const signature = el("input", { type: "text", class: "vx-signature", maxlength: String(MAX), placeholder: "Votre prénom et agence (facultatif)", "aria-label": "Votre signature : prénom et agence (facultatif)", autocomplete: "off", value: deja ? deja.s : "" });
+      const signature = el("input", { type: "text", class: "vx-signature", maxlength: String(MAX), placeholder: "Prénom, agence (facultatif)", "aria-label": "Votre signature : prénom et agence (facultatif)", autocomplete: "off", value: deja ? deja.s : "" });
       const accrocher = el("button", { type: "button", class: "c-bouton vx-accrocher" }, deja ? "⭐ Mettre à jour mon vœu" : "⭐ Accrocher mon vœu");
       const retour = el("p", { class: "c-retour vx-retour", "aria-live": "polite" });
       const etiquette = el("div", { class: "vx-etiquette" }, [el("span", { class: "vx-ruban", "aria-hidden": "true" }), el("div", { class: "vx-carton" }, [
         el("span", { class: "vx-trou", "aria-hidden": "true" }),
-        el("p", { class: "vx-titre" }, "Mon vœu pour 2027"), texte, de, signature, accrocher, retour])]);
+        texte, de, signature, accrocher, retour])]);
       // après l'accrochage : l'étiquette est devenue une étoile
-      const voir = el("button", { type: "button", class: "c-bouton vx-voir" }, "⭐ Voir mon étoile dans le sapin");
+      const voir = el("button", { type: "button", class: "c-bouton vx-voir" }, "⭐ Voir mon étoile");
       voir.addEventListener("click", () => S && S.voirMonEtoile());
       const modifier = el("button", { type: "button", class: "vx-modifier" }, "Modifier mon vœu");
       const fait = el("div", { class: "vx-fait", hidden: "" }, [
@@ -1023,11 +1073,11 @@
         el("p", { class: "vx-fait-voeu" }), voir, modifier]);
       // une ligne discrète : le nombre de vœux, puis un vœu de collègue à la fois, en fondu
       const nb = el("span", { class: "vx-nb" }), un = el("span", { class: "vx-un" });
-      const ligne = el("p", { class: "vx-ligne", "aria-live": "off" }, [nb, un]);
+      const ligne = el("p", { class: "vx-ligne", "aria-live": "off" }, [nb]);
       let L = [], iL = 0, minuteur = null;
       function majLigne() {
         const n = S ? S.nombre() : 0; L = S ? S.derniers(12) : [];
-        nb.textContent = n ? `⭐ ${n} vœu${n > 1 ? "x" : ""} brille${n > 1 ? "nt" : ""} déjà` : "⭐ Soyez le premier à accrocher un vœu !";
+        nb.textContent = n ? `⭐ ${n} vœu${n > 1 ? "x" : ""} dans le sapin` : "⭐ Soyez le premier !";
         montrerUn(); ligne.hidden = false;
       }
       function montrerUn() {
@@ -1036,7 +1086,7 @@
         un.classList.remove("apparait"); void un.offsetWidth;
         un.textContent = `${d.s} : « ${d.texte} »`; un.classList.add("apparait");
       }
-      minuteur = setInterval(() => { if (!ligne.isConnected) { if (iL > 0) clearInterval(minuteur); return; } montrerUn(); }, 5000);
+      
       majLigne();
       const scene = el("div", { class: "c-voeux" }, [etiquette, fait, ligne]);
       // le cadre ne bouge jamais : la zone du vœu prend d'avance la hauteur du vœu le plus long
@@ -1051,9 +1101,9 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(caler));
       const montrerFait = () => {
         fait.querySelector(".vx-fait-voeu").textContent = `« ${V[k]} »` + (signature.value ? ` — ${signature.value}` : "");
-        etiquette.hidden = true; fait.hidden = false; fait.classList.remove("apparait"); void fait.offsetWidth; fait.classList.add("apparait");
+        etiquette.hidden = true; ligne.hidden = true; fait.hidden = false; fait.classList.remove("apparait"); void fait.offsetWidth; fait.classList.add("apparait");
       };
-      modifier.addEventListener("click", () => { fait.hidden = true; etiquette.hidden = false; etiquette.classList.remove("envol"); retour.textContent = ""; });
+      modifier.addEventListener("click", () => { fait.hidden = true; etiquette.hidden = false; ligne.hidden = false; etiquette.classList.remove("envol"); retour.textContent = ""; });
       accrocher.addEventListener("click", () => {
         const sig = S ? S.nettoyer(signature.value, MAX) : signature.value.trim().slice(0, MAX);
         if (sig === null) { retour.textContent = "Cette signature n'est pas acceptée : indiquez simplement votre prénom et votre agence."; signature.focus(); return; }
