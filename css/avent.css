@@ -1978,3 +1978,86 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
 .jeu-actif #scene, .jeu-actif #scene * { animation-play-state: paused !important; }
 .jeu-actif .profondeur { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(8, 20, 38, .35); }
 .jeu-actif .carte, .jeu-actif .dialogue { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Case 15 : fond « plan d'ingénieur », fiches papier avec pictogramme, logos en badges */
+.c-relier.plan { padding: clamp(14px, 3cqh, 26px) clamp(12px, 2.5vw, 26px); border-radius: 14px;
+  background-color: #eef5fb;
+  background-image: linear-gradient(rgba(0, 139, 186, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 139, 186, .16) 1px, transparent 1px),
+                    linear-gradient(rgba(0, 139, 186, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 139, 186, .07) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; box-shadow: inset 0 0 0 1px rgba(0, 139, 186, .18); }
+.c-relier.plan .rl-col { gap: 10px; }
+.c-relier.plan .rl-fiche { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border: 0; border-radius: 6px 12px 12px 6px; background: #fffdf6;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 3px 10px rgba(13, 45, 69, .10), inset 4px 0 0 #e8c46e; color: #2a3a48; transition: transform .15s, box-shadow .15s; }
+.rl-picto { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fff3d6; font-size: 21px; line-height: 1; }
+.rl-texte { min-width: 0; }
+.c-relier.plan .rl-droite { border: 0; border-radius: 12px; background: #fff; box-shadow: 0 3px 10px rgba(13, 45, 69, .10); transition: transform .15s, box-shadow .15s; }
+.c-relier.plan .rl-item:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(13, 45, 69, .16), inset 4px 0 0 #e8c46e; }
+.c-relier.plan .rl-droite:hover:not(:disabled) { box-shadow: 0 6px 16px rgba(13, 45, 69, .16); }
+.c-relier.plan .rl-item.choisi { transform: translateY(-2px); background: #fff9e8; box-shadow: 0 0 0 2px #e8b04a, 0 8px 18px rgba(232, 176, 74, .35); }
+.c-relier.plan .rl-item.bon { transform: none; box-shadow: 0 2px 6px rgba(13, 45, 69, .08); }
+.c-relier.plan .rl-item.bon .rl-picto { background: rgba(255, 255, 255, .7); }
+@media (max-width: 700px) { .c-relier.plan { padding: 10px; gap: 8px; } .c-relier.plan .rl-fiche { gap: 8px; padding: 8px 10px 8px 8px; } .rl-picto { width: 30px; height: 30px; font-size: 17px; } }
+@media (max-width: 700px) {
+  .c-relier.plan { grid-template-columns: 1.5fr 1fr; padding: 6px; gap: 6px; background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px; }
+  .c-relier.plan .rl-col { gap: 6px; }
+  .c-relier.plan .rl-item { min-height: 0; font-size: 12.5px; line-height: 1.25; }
+  .c-relier.plan .rl-fiche { gap: 6px; padding: 6px 8px 6px 6px; }
+  .c-relier.plan .rl-picto { width: 24px; height: 24px; font-size: 14px; }
+  .c-relier.plan .rl-droite { padding: 6px; }
+  .c-relier.plan .rl-droite img { max-height: 30px; }
+}
+/* Case 15 : relier avec des points d'accroche et des fils dorés */
+.c-relier.relie { position: relative; grid-template-columns: minmax(0, 1.5fr) clamp(40px, 9%, 90px) minmax(0, .8fr); gap: 0; }
+.c-relier.relie .rl-item { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.c-relier.relie .rl-droite { min-height: 52px; padding: 6px 10px 6px 18px; }
+.c-relier.relie .rl-droite img { max-height: 32px; }
+.rl-point { position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #e0a93a, 0 1px 3px rgba(0, 0, 0, .2); z-index: 2; transition: transform .15s; }
+.rl-fiche .rl-point { right: -6px; } .rl-droite .rl-point { left: -6px; }
+.rl-item:hover:not(:disabled) .rl-point, .rl-item.choisi .rl-point { transform: scale(1.35); background: #ffd987; }
+.rl-item.bon .rl-point { background: #e0a93a; }
+.rl-fils { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 1; }
+.rl-fil-bon { fill: none; stroke: #e0a93a; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(224, 169, 58, .55)); }
+.rl-fil-bon.nouveau { stroke-dasharray: 600; stroke-dashoffset: 600; animation: rl-trace .5s ease-out forwards; }
+@keyframes rl-trace { to { stroke-dashoffset: 0; } }
+.rl-fil-suit { fill: none; stroke: #e0a93a; stroke-width: 2.5; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .9; }
+.rl-fil-faux { fill: none; stroke: #d0483a; stroke-width: 3; stroke-linecap: round; animation: rl-faux .65s ease-out forwards; }
+@keyframes rl-faux { 0% { opacity: 1; transform: translateX(0); } 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 700px) {
+  .c-relier.relie { grid-template-columns: minmax(0, 1.55fr) 26px minmax(0, .9fr); }
+  .c-relier.relie .rl-droite { min-height: 0; padding: 6px 6px 6px 12px; }
+  .c-relier.relie .rl-droite img { max-height: 26px; }
+  .rl-point { width: 10px; height: 10px; margin-top: -5px; } .rl-fiche .rl-point { right: -5px; } .rl-droite .rl-point { left: -5px; }
+}
+@media (prefers-reduced-motion: reduce) { .rl-fil-bon.nouveau, .rl-fil-faux { animation: none; stroke-dashoffset: 0; } }
+/* Case 16 : un vrai traîneau de profil (caisse laquée, dossier à volute, patins dorés), soute en bois clair à 16 emplacements nets */
+.tr-cadre.traineau-v2 { --t: clamp(32px, min(10.5cqw, 15cqh), 70px); position: relative; padding: calc(var(--t) * .32) calc(var(--t) * .5) calc(var(--t) * .95) calc(var(--t) * .9);
+  margin-top: calc(var(--t) * .55); background: none; box-shadow: none; border-radius: 0; }
+.c-traineau .traineau-v2 .tr-soute { --t: inherit; }
+.tr-deco { position: absolute; inset: 0; pointer-events: none; }
+.tr-deco svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 12px rgba(40, 10, 5, .28)); }
+.tr-deco path { vector-effect: non-scaling-stroke; }
+.tr-corps { fill: url(#tr-laque); stroke: #6a1b12; stroke-width: 1.5; }
+.tr-dossier { fill: url(#tr-laque); stroke: none; }
+.tr-filet { fill: none; stroke: url(#tr-or); stroke-width: 2.5; }
+.tr-volute { fill: none; stroke: url(#tr-or); stroke-width: 4; stroke-linecap: round; }
+.tr-patins path { fill: none; stroke: url(#tr-or); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.traineau-v2 .tr-soute { position: relative; z-index: 1; gap: 3px; padding: 5px; border-radius: 6px;
+  background: linear-gradient(180deg, #e6c48e, #d2a465); background-image: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(0, 0, 0, .08)), repeating-linear-gradient(0deg, transparent 0 calc(var(--t) * .5 - 1px), rgba(120, 72, 30, .18) calc(var(--t) * .5 - 1px) calc(var(--t) * .5)), linear-gradient(180deg, #e6c48e, #d2a465);
+  box-shadow: inset 0 3px 8px rgba(70, 35, 10, .35), 0 0 0 2px #7a2015; }
+.traineau-v2 .tr-case { background: rgba(255, 250, 235, .22); border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(122, 74, 36, .38); }
+.traineau-v2 .tr-case:hover { background: rgba(255, 250, 235, .45); }
+.traineau-v2 .tr-case.ok { background: rgba(120, 220, 150, .65); } .traineau-v2 .tr-case.ko { background: rgba(240, 90, 80, .6); }
+.traineau-v2 .tr-case.pleine { background: var(--coul); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.traineau-v2 .tr-case.pleine.fragile { background: repeating-linear-gradient(45deg, #8fd3f4 0 5px, #c9ecfb 5px 10px); }
+.traineau-v2 .tr-soute::before { content: none; }
+.traineau-v2::after { content: "↑ Haut de la soute · le fragile ici"; position: absolute; z-index: 2; top: calc(var(--t) * -.55); left: 55%; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, #f6dc8e, #d9a640); color: #5a3208; font: 800 clamp(10px, 1.2vw, 12px)/1.2 var(--police); white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.traineau-v2 .tr-patin { display: none; }
+/* Case 17 (Qui suis-je ?) sur mobile : indices en haut, logos dessous sur 2 colonnes */
+@media (max-width: 700px) {
+  .type-quisuisje .c-panneau.avec-extra { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; }
+  .type-quisuisje .c-extra { max-height: none; overflow: visible; }
+  .type-quisuisje .qs-indices { font-size: 14px; margin: 2px 0 4px; }
+  .type-quisuisje .qs-choix { gap: 8px; }
+  .type-quisuisje .qs-option { height: 56px; padding: 6px 8px; }
+  .type-quisuisje .qs-option img { height: 32px; max-width: 92%; }
+}
