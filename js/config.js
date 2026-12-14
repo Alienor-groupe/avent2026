@@ -332,13 +332,13 @@ window.AVENT_CONFIG = {
         rubrique: "Le Père Noël a des projets",
         titre: "Le Père Noël consulte le groupe",
         description: "Le Père Noël prépare ses projets de l'an prochain et consulte le groupe.",
-        consigne: "Cliquez sur un projet, puis sur l'entité qui correspond.",
+        consigne: "Reliez chaque projet à la bonne entité.",
         paires: [
-          { gauche: "Une cave pour son vin chaud", droite: "AIV", image: "assets/logos/aiv.webp" },
-          { gauche: "Un data center pour les listes de cadeaux", droite: "CL Infra", image: "assets/logos/cl_infra.webp" },
-          { gauche: "La rénovation de son chalet classé", droite: "Actif", image: "assets/logos/actif.webp" },
-          { gauche: "Le parking du traîneau et l'aire des rennes", droite: "VRD Conception", image: "assets/logos/vrd.webp" },
-          { gauche: "La charpente métallique de la nouvelle usine à jouets", droite: "SEE", image: "assets/logos/see.webp" }
+          { picto: "🍷", gauche: "Une cave pour son vin chaud", droite: "AIV", image: "assets/logos/aiv.webp" },
+          { picto: "🖥️", gauche: "Un data center pour les listes de cadeaux", droite: "CL Infra", image: "assets/logos/cl_infra.webp" },
+          { picto: "🏡", gauche: "La rénovation de son chalet classé", droite: "Actif", image: "assets/logos/actif.webp" },
+          { picto: "🦌", gauche: "Le parking du traîneau et l'aire des rennes", droite: "VRD Conception", image: "assets/logos/vrd.webp" },
+          { picto: "🏭", gauche: "La charpente métallique de la nouvelle usine à jouets", droite: "SEE", image: "assets/logos/see.webp" }
         ],
         bonus: { question: "Le Père Noël descend par la cheminée. Quel DTU concerne les conduits de fumée ?", choix: ["DTU 13.3", "DTU 24.1", "DTU 40.11", "DTU 65.12"], bonne: 1, explication: "Le DTU 24.1, « Travaux de fumisterie ». Le Père Noël n'est pas au-dessus des normes." }
       } },
@@ -371,13 +371,13 @@ window.AVENT_CONFIG = {
         description: "Je suis une entité du groupe Aliénor.",
         consigne: "Trouvez-moi avec le moins d'indices possible : plus d'étoiles !",
         question: "Quelle entité suis-je ?",
-        indices: ["Je travaille au bord d'un lac.", "Mes clients ont des chalets de grand luxe et des monuments historiques.", "Mon nom est un adjectif plein d'énergie."],
+        indices: ["Je suis installée dans les Alpes.", "Je travaille au bord d'un lac.", "Je fais de la maîtrise d'œuvre, du génie climatique et du génie électrique.", "Mes clients ont des chalets de grand luxe et des monuments historiques."],
         choix: [
-          { nom: "Kypseli", logo: "assets/logos/kypseli.webp" }, { nom: "Actif", logo: "assets/logos/actif.webp" }, { nom: "Sigma", logo: "assets/logos/sigma.webp" },
-          { nom: "CEEC", logo: "assets/logos/ceec.webp" }, { nom: "ARD Ingénierie", logo: "assets/logos/ard.webp" }, { nom: "Armacerce", logo: "assets/logos/armacerce.webp" }
+          { nom: "Kypseli", logo: "assets/logos/kypseli.webp" }, { nom: "VRD Conception", logo: "assets/logos/vrd.webp" }, { nom: "Sigma", logo: "assets/logos/sigma.webp" }, { nom: "Actif", logo: "assets/logos/actif.webp" },
+          { nom: "CEEC", logo: "assets/logos/ceec.webp" }, { nom: "Aliénor Ingénierie", logo: "assets/logos/alienor_na.webp" }, { nom: "ARD Ingénierie", logo: "assets/logos/ard.webp" }, { nom: "Armacerce", logo: "assets/logos/armacerce.webp" }
         ],
-        bonne: 1,
-        explication: "C'est Actif, installée au Bourget-du-Lac : luxe et monuments historiques."
+        bonne: 3,
+        explication: "C'est Actif, au Bourget-du-Lac (Savoie) : maîtrise d'œuvre, génie climatique et électrique pour les chalets de luxe et les monuments historiques. Le piège : VRD Conception, à Annecy, est elle aussi dans les Alpes, au bord d'un lac !"
       } },
     { numero: 18, date: "2026-12-18", ouverture: {type: "porte",x: 1482,y: 560,l: 60,h: 100,charniere: "gauche"},
       personnage: "assets/personnages/mere-noel-tricot.webp", entree: "coucou",

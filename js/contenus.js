@@ -843,30 +843,94 @@
 
     /* Relier : associer chaque élément à son partenaire, + question bonus */
     relier(c, numero) {
+      // On relie un projet à une entité : en glissant d'un point à l'autre (trait en pointillés qui suit), ou en cliquant l'un puis l'autre.
       const P = c.paires || [], r = alea(numero * 7 + 3);
-      const gauches = P.map((p, k) => ({ t: p.gauche, k })), droites = melanger(P.map((p, k) => ({ t: p.droite, k, img: p.image })), r);
-      let choisi = null, faits = 0, erreurs = 0;
+      const gauches = P.map((p, k) => ({ t: p.gauche, k, picto: p.picto })), droites = melanger(P.map((p, k) => ({ t: p.droite, k, img: p.image })), r);
+      let sel = null, faits = 0, erreurs = 0, glisse = null, ignorerClic = false;
       const fin = el("div", { "aria-live": "polite" });
-      const colG = el("div", { class: "rl-col" }), colD = el("div", { class: "rl-col" });
-      const bG = gauches.map(x => el("button", { type: "button", class: "rl-item" }, x.t));
-      const bD = droites.map(x => el("button", { type: "button", class: "rl-item rl-droite" }, x.img ? el("img", { src: x.img, alt: x.t }) : x.t));
-      bG.forEach((b, i) => b.addEventListener("click", () => { bG.forEach(x => x.classList.remove("choisi")); choisi = i; b.classList.add("choisi"); }));
-      bD.forEach((b, j) => b.addEventListener("click", () => {
-        if (choisi === null) { b.classList.remove("refus"); void b.offsetWidth; b.classList.add("refus"); return; }
-        const bg = bG[choisi];
-        if (gauches[choisi].k === droites[j].k) {
-          bg.classList.remove("choisi"); bg.classList.add("bon", "c" + (faits % 4)); b.classList.add("bon", "c" + (faits % 4)); bg.disabled = b.disabled = true; choisi = null;
+      const colG = el("div", { class: "rl-col rl-col-g" }), colD = el("div", { class: "rl-col rl-col-d" });
+      const point = () => el("span", { class: "rl-point", "aria-hidden": "true" });
+      const bG = gauches.map(x => el("button", { type: "button", class: "rl-item rl-fiche" }, [x.picto ? el("span", { class: "rl-picto", "aria-hidden": "true" }, x.picto) : null, el("span", { class: "rl-texte" }, x.t), point()].filter(Boolean)));
+      const bD = droites.map(x => el("button", { type: "button", class: "rl-item rl-droite" }, [point(), x.img ? el("img", { src: x.img, alt: x.t }) : el("span", {}, x.t)]));
+      const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "rl-fils"); svg.setAttribute("aria-hidden", "true");
+      const liens = [];   // [indice gauche, indice droite] des bonnes paires
+      const zoneRelier = el("div", { class: "c-relier plan relie" }, [colG, el("div", { class: "rl-gouttiere" }), colD]);
+      zoneRelier.appendChild(svg);
+      const ancre = (b) => { const z = zoneRelier.getBoundingClientRect(), q = b.querySelector(".rl-point").getBoundingClientRect(); return [q.left + q.width / 2 - z.left, q.top + q.height / 2 - z.top]; };
+      const courbe = ([x1, y1], [x2, y2]) => { const d = Math.max(30, Math.abs(x2 - x1) * .45); return `M${x1} ${y1} C${x1 + (x2 > x1 ? d : -d)} ${y1} ${x2 + (x2 > x1 ? -d : d)} ${y2} ${x2} ${y2}`; };
+      const trait = (cl, dd) => { const pth = document.createElementNS(NS, "path"); pth.setAttribute("class", cl); pth.setAttribute("d", dd); svg.appendChild(pth); return pth; };
+      let suiveur = null;
+      function redessiner() {
+        const z = zoneRelier.getBoundingClientRect(); svg.setAttribute("viewBox", `0 0 ${z.width} ${z.height}`); svg.setAttribute("width", z.width); svg.setAttribute("height", z.height);
+        svg.querySelectorAll(".rl-fil-bon").forEach(x => x.remove());
+        liens.forEach(([i, j]) => trait("rl-fil-bon", courbe(ancre(bG[i]), ancre(bD[j]))));
+      }
+      if (window.ResizeObserver) new ResizeObserver(() => zoneRelier.isConnected && redessiner()).observe(zoneRelier);
+      const bouton = (side, i) => (side === "g" ? bG : bD)[i];
+      function choisir(side, i) {
+        bG.concat(bD).forEach(x => x.classList.remove("choisi"));
+        sel = { side, i }; bouton(side, i).classList.add("choisi");
+      }
+      function suivre(x, y) {
+        if (!sel) return;
+        const z = zoneRelier.getBoundingClientRect(), dep = ancre(bouton(sel.side, sel.i));
+        if (!suiveur) suiveur = trait("rl-fil-suit", "");
+        suiveur.setAttribute("d", courbe(dep, [x - z.left, y - z.top]));
+      }
+      function effacerSuiveur() { if (suiveur) { suiveur.remove(); suiveur = null; } }
+      function tenter(i, j) {   // i : projet (gauche), j : entité (droite)
+        const bg = bG[i], bd = bD[j]; effacerSuiveur();
+        bG.concat(bD).forEach(x => x.classList.remove("choisi")); sel = null;
+        if (gauches[i].k === droites[j].k) {
+          bg.classList.add("bon", "c" + (faits % 4)); bd.classList.add("bon", "c" + (faits % 4)); bg.disabled = bd.disabled = true;
+          liens.push([i, j]); redessiner();
+          const dernier = svg.querySelector(".rl-fil-bon:last-of-type"); if (dernier) dernier.classList.add("nouveau");
           if (++faits === P.length) {
             fin.replaceChildren(bravo(erreurs ? `Bravo ! (${erreurs} erreur${erreurs > 1 ? "s" : ""} en route)` : "Sans faute, bravo !"));
-            // la question bonus s'affiche par-dessus le jeu
-            if (c.bonus) setTimeout(() => (zoneRelier.closest(".c-droite-in") || zoneRelier).appendChild(el("div", { class: "rl-bonus" }, bonus(c.bonus))), 700);
+            if (c.bonus) setTimeout(() => (zoneRelier.closest(".c-droite-in") || zoneRelier).appendChild(el("div", { class: "rl-bonus" }, bonus(c.bonus))), 900);
             participer(numero, { type: "relier", erreurs });
             if (chronoCourant) { const t = tempsJeu(); fin.appendChild(records.ligne(numero, erreurs * 10000 + t, "min", v => `${Math.floor(v / 10000) ? plur(Math.floor(v / 10000), "erreur") : "sans faute"} en ${duree(v % 10000)}`)); }
           }
-        } else { erreurs++; [bg, b].forEach(x => { x.classList.remove("refus"); void x.offsetWidth; x.classList.add("refus"); }); }
+        } else {
+          erreurs++;
+          const faux = trait("rl-fil-faux", courbe(ancre(bg), ancre(bd))); setTimeout(() => faux.remove(), 650);
+          [bg, bd].forEach(x => { x.classList.remove("refus"); void x.offsetWidth; x.classList.add("refus"); });
+        }
+      }
+      function clic(side, i) {
+        if (ignorerClic) { ignorerClic = false; return; }
+        if (!sel || sel.side === side) { choisir(side, i); return; }
+        side === "d" ? tenter(sel.i, i) : tenter(i, sel.i);
+      }
+      bG.forEach((b, i) => b.addEventListener("click", () => clic("g", i)));
+      bD.forEach((b, j) => b.addEventListener("click", () => clic("d", j)));
+      // glisser d'un point à l'autre
+      bG.concat(bD).forEach((b, n) => b.addEventListener("pointerdown", (e) => {
+        if (b.disabled || e.button > 0) return;
+        const side = n < bG.length ? "g" : "d", i = side === "g" ? n : n - bG.length;
+        if (sel && sel.side !== side) { glisse = null; return; }   // une sélection en cours de l'autre côté : le clic fera la liaison
+        glisse = { side, i, x: e.clientX, y: e.clientY, bouge: false };
+        choisir(side, i);
       }));
+      zoneRelier.addEventListener("pointermove", (e) => {
+        if (glisse) { if (Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) > 8) glisse.bouge = true; if (glisse.bouge) suivre(e.clientX, e.clientY); }
+        else if (sel && e.pointerType === "mouse") suivre(e.clientX, e.clientY);   // après un clic, le trait suit la souris
+      });
+      document.addEventListener("pointerup", (e) => {
+        if (!glisse || !zoneRelier.isConnected) { glisse = null; return; }
+        const g = glisse; glisse = null;
+        if (!g.bouge) return;   // simple clic : géré par « click »
+        ignorerClic = true; setTimeout(() => { ignorerClic = false; }, 0);
+        const cible = document.elementFromPoint(e.clientX, e.clientY), bt = cible && cible.closest && cible.closest(".rl-item");
+        const iG = bG.indexOf(bt), iD = bD.indexOf(bt);
+        if (g.side === "g" && iD >= 0 && !bt.disabled) tenter(g.i, iD);
+        else if (g.side === "d" && iG >= 0 && !bt.disabled) tenter(iG, g.i);
+        else effacerSuiveur();   // relâché à côté : le projet reste sélectionné, on peut cliquer la cible
+      });
+      zoneRelier.addEventListener("pointerleave", () => { if (!glisse) effacerSuiveur(); });
       colG.append(...bG); colD.append(...bD);
-      const zoneRelier = el("div", { class: "c-relier" }, [colG, colD]);
+      requestAnimationFrame(redessiner);
       return { gauche: [...paragraphes(c.description), fin], droite: zoneRelier };
     },
 
@@ -1503,7 +1567,15 @@
       if (c.rappel) g.push(el("p", { class: "c-rappel" }, c.rappel));
       g.push(fin);
       const racine = el("div", { class: "c-traineau" + (duree ? " avec-chrono" : ""), "data-depart": "" }, [
-        el("div", { class: "tr-cadre" }, [plateau, el("span", { class: "tr-patin", "aria-hidden": "true" })]),
+        el("div", { class: "tr-cadre traineau-v2" }, [el("div", { class: "tr-deco", "aria-hidden": "true", html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs><linearGradient id="tr-laque" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8402b"/><stop offset=".55" stop-color="#a42d1d"/><stop offset="1" stop-color="#7a2015"/></linearGradient>
+            <linearGradient id="tr-or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc8e"/><stop offset=".5" stop-color="#d9a640"/><stop offset="1" stop-color="#b9842a"/></linearGradient></defs>
+          <path class="tr-dossier" d="M3 86 L3 4 C3 -6 10 -10 15 -6 C19 -3 18 3 14 3 C11 3 10 0 12 -1" />
+          <path class="tr-corps" d="M3 86 L3 6 C3 2 6 1 9 1 L91 1 C95 1 97 4 97 8 L97 40 C97 62 93 78 86 86 Z" />
+          <path class="tr-filet" d="M7 81 L7 7 C7 5.5 8 5 9.5 5 L90 5 C92 5 93 6 93 8 L93 40 C93 58 90 71 84 81 Z" />
+          <path class="tr-volute" d="M3 4 C3 -6 10 -10 15 -6 C19 -3 18 3 14 3 C11 3 10 0 12 -1" />
+          <g class="tr-patins"><path d="M14 86 L14 93 M48 86 L48 93 M80 86 L80 93" /><path d="M2 94 L84 94 C94 94 99 89 98 82 C97 77 92 76 90 80 C89 83 92 85 94 83" /></g>
+        </svg>` }), plateau]),
         el("div", { class: "tr-cote" }, [duree ? chrono : null, reserve, el("div", { class: "tr-outils" }, [pivot, recommencer])].filter(Boolean))]);
       racine.addEventListener("depart", lancer);
       return { gauche: g, droite: racine };
