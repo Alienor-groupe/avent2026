@@ -1081,7 +1081,7 @@
       // le jeu prend toute la largeur, avec un ruban doré au-dessus (les vœux s'écrivent dans le ciel à la fin de la cinématique)
 
       const jeu = attrape(c.jeu || {}, numero);   // fin de partie sobre : score + Rejouer (les vœux sont dans la cinématique)
-      const revoir = el("button", { type: "button", class: "fn-revoir-lien", onclick: () => document.dispatchEvent(new CustomEvent("avent:revoir-final")) }, "✨ Revoir le film");
+      const revoir = el("button", { type: "button", class: "c-bouton fn-revoir", onclick: () => document.dispatchEvent(new CustomEvent("avent:revoir-final")) }, "▶ Revoir le film de Noël");
       return { gauche: [el("div", { class: "c-actions fn-revoir-boite" }, revoir)], droite: el("div", { class: "fn-zone" }, [jeu]) };
     },
 

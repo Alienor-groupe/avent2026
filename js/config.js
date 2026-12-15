@@ -371,13 +371,13 @@ window.AVENT_CONFIG = {
         description: "Je suis une entité du groupe Aliénor.",
         consigne: "Trouvez-moi avec le moins d'indices possible : plus d'étoiles !",
         question: "Quelle entité suis-je ?",
-        indices: ["Je suis installée dans les Alpes.", "Je travaille au bord d'un lac.", "Je fais de la maîtrise d'œuvre, du génie climatique et du génie électrique.", "Mes clients ont des chalets de grand luxe et des monuments historiques."],
+        indices: ["Je fais de la maîtrise d'œuvre, du génie climatique et du génie électrique.", "Dans mon département, on part tous les quatre ans pour un tour du monde à la voile, en solitaire.", "Mon nom est aussi un mot grec, qui veut dire « ruche ».", "Je suis installée à Montaigu-Vendée, ville fortifiée."],
         choix: [
-          { nom: "Kypseli", logo: "assets/logos/kypseli.webp" }, { nom: "VRD Conception", logo: "assets/logos/vrd.webp" }, { nom: "Sigma", logo: "assets/logos/sigma.webp" }, { nom: "Actif", logo: "assets/logos/actif.webp" },
-          { nom: "CEEC", logo: "assets/logos/ceec.webp" }, { nom: "Aliénor Ingénierie", logo: "assets/logos/alienor_na.webp" }, { nom: "ARD Ingénierie", logo: "assets/logos/ard.webp" }, { nom: "Armacerce", logo: "assets/logos/armacerce.webp" }
+          { nom: "Actif", logo: "assets/logos/actif.webp" }, { nom: "Sigma", logo: "assets/logos/sigma.webp" }, { nom: "VRD Conception", logo: "assets/logos/vrd.webp" }, { nom: "Kypseli", logo: "assets/logos/kypseli.webp" },
+          { nom: "Aqciom", logo: "assets/logos/aqciom.webp" }, { nom: "Aliénor Ingénierie", logo: "assets/logos/alienor_na.webp" }, { nom: "ARD Ingénierie", logo: "assets/logos/ard.webp" }, { nom: "Armacerce", logo: "assets/logos/armacerce.webp" }
         ],
         bonne: 3,
-        explication: "C'est Actif, au Bourget-du-Lac (Savoie) : maîtrise d'œuvre, génie climatique et électrique pour les chalets de luxe et les monuments historiques. Le piège : VRD Conception, à Annecy, est elle aussi dans les Alpes, au bord d'un lac !"
+        explication: "C'est Kypseli, à Montaigu-Vendée, le département du Vendée Globe : maîtrise d'œuvre, génie climatique et génie électrique, pour des logements, des bureaux, des équipements publics et des établissements de santé. Son nom est le mot grec qui désigne la ruche. Les pièges : Actif, Sigma et Aliénor Ingénierie font les mêmes métiers, et Sigma est aussi un mot grec !"
       } },
     { numero: 18, date: "2026-12-18", ouverture: {type: "porte",x: 1482,y: 560,l: 60,h: 100,charniere: "gauche"},
       personnage: "assets/personnages/mere-noel-tricot.webp", entree: "coucou",
