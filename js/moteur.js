@@ -1342,10 +1342,19 @@
   }
   /** Les étoiles du « A » partent en pluie. */
   function pluieEtoiles(retard, anims) {
+    // Chaque étoile se détache franchement (petit éclat, puis chute qui démarre tout de suite) : le A ne « glisse » plus en bloc.
+    // Même courbe que l'aperçu vidéo : w(s) = 0,35·s + 0,65·s² ; dérive latérale réduite ; l'étoile s'éteint en bas.
+    const W = s => .35 * s + .65 * s * s;
     etoilesSillage.forEach(({ g, rd, rdur, rdx, rdy }) => {
-      const a = g.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${rdx}px, ${rdy}px)`, opacity: .35 }],
-        { duration: rdur * 1000, delay: Math.max(0, (rd - retard) * 1000), easing: "cubic-bezier(.55, 0, 1, .45)", fill: "forwards" });
-      anims.push(a);
+      const dl = rd * .8, du = rdur * .8, dx = rdx * .3;
+      const kf = [0, .2, .4, .6, .8, 1].map(s => ({ offset: s, transform: `translate(${(dx * W(s)).toFixed(1)}px, ${(rdy * W(s)).toFixed(1)}px)`, opacity: s <= .45 ? 1 : 1 - (s - .45) / .55 }));
+      anims.push(g.animate(kf, { duration: du * 1000, delay: Math.max(0, (dl - retard) * 1000), easing: "linear", fill: "forwards" }));
+      const c = g.firstChild;
+      if (c && dl - retard > -.1) {
+        c.style.transformBox = "fill-box"; c.style.transformOrigin = "center";
+        anims.push(c.animate([{ transform: "scale(1)" }, { transform: "scale(1.8)", offset: .35 }, { transform: "scale(1)" }],
+          { duration: 260, delay: Math.max(0, (dl - retard - .12) * 1000), easing: "ease-out" }));
+      }
     });
   }
   /** Les traits s'effacent, puis les étoiles se détachent une à une et tombent vers la Terre. */

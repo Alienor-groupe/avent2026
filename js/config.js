@@ -58,7 +58,7 @@ window.AVENT_CONFIG = {
     finirLeJeu: false,                   // true = « Je tente ma chance » ne s'active qu'une fois le jeu terminé
     titre: "Grand jeu de Noël",
     accroche: "Une participation par jour : ouvrez la case, cliquez, c'est tout !",
-    cloture: "2026-12-31T23:59:59",      // après cette date, le bouton « Je tente ma chance » est désactivé
+    cloture: "2027-01-04T12:00:00",      // après cette date, le bouton « Je tente ma chance » est désactivé (les textes annoncent le 31 décembre ; marge réelle jusqu'au lundi 4 janvier midi)
     date: "2027-01-04",                  // tirage au sort
     // texte affiché en cliquant sur le petit « i » (une ligne vide = un nouveau paragraphe)
     conditions: "Comment ça marche ?\n\nChaque jour, ouvrez la case et cliquez sur « Je tente ma chance » : c'est votre participation du jour. Le jeu est là pour le plaisir, inutile de le terminer ou d'y rejouer : une seule participation compte par case et par personne.\n\nVous avez oublié un jour ? Vous pouvez rattraper les cases jusqu'au 31 décembre.\n\nTirage au sort le lundi 4 janvier 2027, gagnants annoncés sur Agora. Jeu gratuit, réservé aux collaborateurs du groupe Aliénor.",
