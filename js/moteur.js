@@ -1898,7 +1898,9 @@
     document.querySelector(".bandeau-agora").hidden = !CFG.bandeauAgora;
     try { etat.maintenant = await API.maintenant(); } catch (e) { /* date locale par défaut */ }
     try { (await API.casesOuvertes()).forEach(n => etat.ouvertes.add(n)); } catch (e) { }
-    if (etat.ouvertes.has(CASES.length)) { poserCadeauxFinal(null); poserFamilleSapin(); }   // le « A » n'apparaît que pendant la cinématique
+    // la fillette, son chien et les cadeaux au pied du sapin n'apparaissent qu'après la cinématique : seulement si le 24 a été ouvert
+    // ET que le 24 décembre est vraiment arrivé (une ouverture faite en test avant le 24 ne doit pas les afficher au rechargement)
+    if (etat.ouvertes.has(CASES.length) && etat.maintenant >= dateCase(CASES[CASES.length - 1])) { poserCadeauxFinal(null); poserFamilleSapin(); }
     if (FC.video && disponible(CASES[CASES.length - 1])) {   // à partir du 24, le film se charge en arrière-plan : prêt au clic (ou pour le revoir)
       if (!etat.ouvertes.has(CASES.length)) prechargerFilm(); else setTimeout(() => { if (!spectacle) prechargerFilm(); }, 4000);
     }
