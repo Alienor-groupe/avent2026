@@ -1344,7 +1344,7 @@
       else if (mode === "G2") { const p = ((x - xa0) / (xa1 - xa0) + (ya1 - y) / (ya1 - ya0)) / 2; pulse(E0 + .2 + 1.5 * (p + .35) / 1.7 - .45, .9, .95); }
       else { if (pail) pulse(E0 + pt, .35, pint); pulse(E0 + 1.45, .6, .55); }
     });
-    if (SL.nuages) { const u = `url(${SL.nuages})`; svg.style.maskImage = u; svg.style.webkitMaskImage = u; svg.style.maskSize = svg.style.webkitMaskSize = "100% 100%"; svg.style.maskRepeat = svg.style.webkitMaskRepeat = "no-repeat"; }   // le A est derrière les nuages
+    if (SL.nuages) { const u = `url(${avecVersion(SL.nuages)})`; svg.style.maskImage = u; svg.style.webkitMaskImage = u; svg.style.maskSize = svg.style.webkitMaskSize = "100% 100%"; svg.style.maskRepeat = svg.style.webkitMaskRepeat = "no-repeat"; }   // le A est derrière les nuages
     cadre.appendChild(svg);
     if (SL.zoom) {   // suit la lente avancée de caméra gravée dans la vidéo, pour que le A reste accroché au ciel
       const [za, zx, zy, zd] = SL.zoom, reste = Math.max(0, zd - retard);
@@ -1428,6 +1428,9 @@
   /* --- Cinématique en vidéo : le dessin animé, puis le A, le message, la pluie de cadeaux et le retour au village (en code) --- */
   let filmsPrecharges = null;
   /** MP4 (H.264) si le navigateur le lit, sinon WebM (VP9). */
+  // numéro de version du film : il change à chaque nouvelle vidéo, pour que les navigateurs ne gardent pas l'ancienne en mémoire
+  const VERSION_FILM = "46";
+  const avecVersion = (u) => u + (u.includes("?") ? "&" : "?") + "v=" + VERSION_FILM;
   const sourceFilm = (src) => {
     const t = document.createElement("video");
     return (t.canPlayType && t.canPlayType('video/mp4; codecs="avc1.640028"')) ? src : src.replace(/\.mp4$/, ".webm");
@@ -1438,13 +1441,13 @@
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = "auto"; v.controls = false;
     ["muted", "playsinline", "webkit-playsinline", "disablepictureinpicture", "disableremoteplayback"].forEach(a => v.setAttribute(a, ""));
     v.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
-    v.src = sourceFilm(src); v.load();
+    v.src = avecVersion(sourceFilm(src)); v.load();
     return v;
   }
   function prechargerFilm() {
     const V = FC.video; if (!V || filmsPrecharges) return;
     filmsPrecharges = [V.partie1, V.partie2].map(creerVideo);
-    if (V.musique && !musiqueFilm) { musiqueFilm = new Audio(V.musique); musiqueFilm.preload = "auto"; musiqueFilm.volume = .85; }
+    if (V.musique && !musiqueFilm) { musiqueFilm = new Audio(avecVersion(V.musique)); musiqueFilm.preload = "auto"; musiqueFilm.volume = .85; }
   }
   let musiqueFilm = null;
   /** Coupe la musique en douceur. */
@@ -1565,7 +1568,7 @@
     let demarre = false;
     const repli = () => { if (demarre || fini) return; fini = true; spectacle = null; nettoyer(); quitterPleinEcran(); retirerEcranEtoile(); if (libere) etat.occupe = false; finaleCode(suite); };
     const secours = setTimeout(repli, (V.attenteMax || 7) * 1000);
-    if (!musiqueFilm && V.musique) { musiqueFilm = new Audio(V.musique); musiqueFilm.preload = "auto"; musiqueFilm.volume = .85; }
+    if (!musiqueFilm && V.musique) { musiqueFilm = new Audio(avecVersion(V.musique)); musiqueFilm.preload = "auto"; musiqueFilm.volume = .85; }
     v1.addEventListener("playing", () => {
       demarre = true; clearTimeout(secours); v1.classList.add("visible");
       if (musiqueFilm) {
